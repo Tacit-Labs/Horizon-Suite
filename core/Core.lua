@@ -1620,13 +1620,35 @@ scrollChild:SetPoint("TOPLEFT", scrollFrame, "TOPLEFT", 0, 0)
 -- Reset scrollOffset unconditionally: the scrollFrame/scrollChild above were just (re)created.
 addon.focus.layout.scrollOffset = 0
 
+-- Logical content height of the scroll child. Secure item buttons are anchored to
+-- tracker entries, which are anchored to scrollChild, so scrollChild becomes
+-- anchor-protected during combat and SetHeight() there raises ADDON_ACTION_BLOCKED.
+-- Scroll math reads this value instead of scrollChild:GetHeight(); the frame
+-- itself is only resized out of combat (deferred to PLAYER_REGEN_ENABLED).
+addon.focus.layout.contentHeight = 1
+
+function addon.SetFocusContentHeight(h)
+    h = math.max(h or 1, 1)
+    addon.focus.layout.contentHeight = h
+    if math.abs((scrollChild:GetHeight() or 0) - h) < 0.5 then return end
+    if InCombatLockdown() then
+        addon.focus.layoutPendingAfterCombat = true
+        return
+    end
+    scrollChild:SetHeight(h)
+end
+
+local function GetFocusContentHeight()
+    return addon.focus.layout.contentHeight or scrollChild:GetHeight() or 0
+end
+
 local function ApplyScrollOffset(offset)
     scrollChild:SetPoint("TOPLEFT", scrollFrame, "TOPLEFT", 0, offset)
 end
 addon.ApplyScrollOffset = ApplyScrollOffset
 
 local function HandleScroll(delta)
-    local childH  = scrollChild:GetHeight() or 0
+    local childH  = GetFocusContentHeight()
     local frameH  = scrollFrame:GetHeight() or 0
     local maxScr  = math.max(childH - frameH, 0)
     local lo = addon.focus.layout
@@ -1662,7 +1684,7 @@ arrowBottomTex:SetTexture("Interface\\BUTTONS\\Arrow-Down-Up")
 arrowBottomTex:SetAlpha(0.60)
 arrowBottomTex:SetDesaturated(true)
 arrowBottomFrame:SetScript("OnClick", function()
-    local childH = scrollChild:GetHeight() or 0
+    local childH = GetFocusContentHeight()
     local frameH = scrollFrame:GetHeight() or 0
     local maxScr = math.max(childH - frameH, 0)
     local lo = addon.focus.layout
@@ -1687,7 +1709,7 @@ arrowTopTex:SetAlpha(0.60)
 arrowTopTex:SetDesaturated(true)
 arrowTopFrame:SetScript("OnClick", function()
     local lo = addon.focus.layout
-    local childH = scrollChild:GetHeight() or 0
+    local childH = GetFocusContentHeight()
     local frameH = scrollFrame:GetHeight() or 0
     local maxScr = math.max(childH - frameH, 0)
     lo.scrollOffset = 0
@@ -1816,7 +1838,7 @@ function addon.UpdateScrollIndicators()
     UpdateScrollArrowPositions()
     local enabled = addon.GetDB("showScrollIndicator", false)
 
-    local childH = scrollChild:GetHeight() or 0
+    local childH = GetFocusContentHeight()
     local frameH = scrollFrame:GetHeight() or 0
     local maxScr = math.max(childH - frameH, 0)
     local curScr = addon.focus.layout.scrollOffset or 0
