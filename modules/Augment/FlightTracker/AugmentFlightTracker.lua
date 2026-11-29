@@ -36,6 +36,7 @@ local DOT_SIZE     = 7
 local END_DOT_SIZE = 9
 local ACCENT_INSET_X = 6
 local ACCENT_INSET_Y = 4
+local LABEL_GAP    = 6       -- least space between two stop labels
 local CIRCLE_MASK  = "Interface\\CHARACTERFRAME\\TempPortraitAlphaMask"
 local TICK         = 0.1
 local PENDING_TTL  = 15
@@ -233,6 +234,7 @@ local function BuildBanner()
     banner.fill:SetColorTexture(1, 1, 1, 1)
 
     banner.dots = {}
+    banner.labels = {}
     banner.startDot = MakeDot(END_DOT_SIZE)
     banner.endDot = MakeDot(END_DOT_SIZE)
 
@@ -269,6 +271,67 @@ local function GetDot(i)
         banner.dots[i] = d
     end
     return d
+end
+
+local function GetLabel(i)
+    local fs = banner.labels[i]
+    if not fs then
+        fs = banner:CreateFontString(nil, "OVERLAY")
+        fs:SetFontObject(GameFontNormal)
+        fs:SetWordWrap(false)
+        banner.labels[i] = fs
+    end
+    return fs
+end
+
+--- Where along the route line (0..1) each node's dot sits.
+local function NodeFractions(nodes, stops)
+    local fracs = { 0 }
+    for i = 2, #nodes - 1 do fracs[i] = stops[i - 1] or (i - 1) / (#nodes - 1) end
+    fracs[#nodes] = 1
+    return fracs
+end
+
+--- A short name under each dot. The two ends go first, pinned to the line's
+--- edges; a stop whose label would run into one already placed is left out.
+--- @return boolean shown any label placed
+local function LayoutLabels(stops, labelY, size)
+    local nodes = active.route.nodes
+    local names = F.RouteLabels(nodes)
+    local fracs = NodeFractions(nodes, stops)
+    local order = { 1, #nodes }
+    for i = 2, #nodes - 1 do order[#order + 1] = i end
+
+    local placed, any = {}, false
+    for _, i in ipairs(order) do
+        local fs = GetLabel(i)
+        SetFont(fs, size)
+        fs:SetText(names[i] or "")
+        fs:ClearAllPoints()
+        local w = fs:GetStringWidth() or 0
+        local cx = banner.barLeft + banner.barWidth * fracs[i]
+        local left
+        if i == 1 then
+            left = PAD
+        elseif i == #nodes then
+            left = PAD + (banner.barWidth + END_DOT_SIZE) - w
+        else
+            left = cx - w / 2
+        end
+        local right = left + w
+        local fits = w > 0
+        for _, p in ipairs(placed) do
+            if left < p[2] + LABEL_GAP and right > p[1] - LABEL_GAP then fits = false break end
+        end
+        if fits then
+            placed[#placed + 1] = { left, right }
+            fs:SetPoint("TOPLEFT", banner, "TOPLEFT", left, labelY)
+            any = true
+        end
+        fs:SetShown(fits)
+    end
+    for i = #nodes + 1, #banner.labels do banner.labels[i]:Hide() end
+    return any
 end
 
 --- Lay the banner out for the current options and route. Text is filled in
@@ -341,6 +404,14 @@ local function LayoutBanner()
         y = y - END_DOT_SIZE - LINE_GAP - 2
     end
 
+    local labelSize = math.max(8, small - 2)
+    local showLabels = showRoute and F.Opt("flightShowStopLabels")
+    if showLabels and LayoutLabels(stops, y + LINE_GAP, labelSize) then
+        y = y - labelSize - LINE_GAP + 2
+    else
+        for _, fs in ipairs(banner.labels) do fs:Hide() end
+    end
+
     local showOrigin, showTime = F.Opt("flightShowOrigin"), F.Opt("flightShowTimeLeft")
     banner.origin:SetShown(showOrigin)
     banner.time:SetShown(showTime)
@@ -401,6 +472,13 @@ local function UpdateBanner()
                     d:SetVertexColor(0.45, 0.45, 0.45, 1)
                 end
             end
+        end
+        -- Labels of points already passed read brighter than those ahead.
+        local fracs = NodeFractions(nodes, active.est.stops or {})
+        for i, fs in ipairs(banner.labels) do
+            local passed = fracs[i] and (i == 1 or frac >= fracs[i])
+            local v = passed and 0.9 or 0.55
+            fs:SetTextColor(v, v, v, 1)
         end
     end
 end
