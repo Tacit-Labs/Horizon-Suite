@@ -21,6 +21,7 @@ D.augmentFlightTrackerEnabled = true
 D.flightShowFlyingTo     = true
 D.flightShowRoute        = true
 D.flightShowStops        = true
+D.flightShowStopLabels   = true
 D.flightShowOrigin       = true
 D.flightShowTimeLeft     = true
 D.flightArrivalNotice    = true

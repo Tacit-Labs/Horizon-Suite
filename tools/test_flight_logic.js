@@ -84,6 +84,16 @@ run(RESET, 'reset');
 check('ShortName drops the zone', evalStr('F.ShortName("Ironforge, Dun Morogh")'), 'Ironforge');
 check('ShortName keeps a plain name', evalStr('F.ShortName("Charlie")'), 'Charlie');
 check('ShortName of nil is empty', evalStr('F.ShortName(nil)'), '');
+check('Abbreviate one word keeps four letters', evalStr('F.Abbreviate("Ironforge, Dun Morogh")'), 'Iron');
+check('Abbreviate two words to initials', evalStr('F.Abbreviate("Booty Bay, Stranglethorn")'), 'BB');
+check('Abbreviate skips small words', evalStr('F.Abbreviate("Shrine of the Fox")'), 'SF');
+check('Abbreviate a possessive', evalStr('F.Abbreviate("Light\'s Hope Chapel")'), 'LHC');
+check('Abbreviate a hyphenated name', evalStr('F.Abbreviate("Shattrath-on-Sea")'), 'SS');
+check('Abbreviate counts UTF-8 characters', evalStr('F.Abbreviate("Öhrlingen")'), 'Öhrl');
+check('Abbreviate of nil is empty', evalStr('F.Abbreviate(nil)'), '');
+check('RouteLabels splits a clash',
+  evalStr('table.concat(F.RouteLabels({ {name="Booty Bay"}, {name="Blue Bridge"}, {name="Ironforge"} }), "|")'),
+  'Boo Bay|Blu Bri|Iron');
 check('FormatTime under a minute', evalStr('F.FormatTime(7)'), '0:07');
 check('FormatTime minutes', evalStr('F.FormatTime(125.4)'), '2:05');
 check('FormatTime hours', evalStr('F.FormatTime(3725)'), '1:02:05');

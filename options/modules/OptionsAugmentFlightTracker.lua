@@ -98,6 +98,11 @@ local category = {
                         return isOff() or getDB("flightShowRoute", D.flightShowRoute) == false
                     end,
                 }),
+                Toggle("flightShowStopLabels", "FLIGHT_SHOW_STOP_LABELS", "FLIGHT_SHOW_STOP_LABELS_DESC", {
+                    disabled = function()
+                        return isOff() or getDB("flightShowRoute", D.flightShowRoute) == false
+                    end,
+                }),
             } },
             right = { options = {
                 Toggle("flightShowOrigin",    "FLIGHT_SHOW_ORIGIN",    "FLIGHT_SHOW_ORIGIN_DESC"),

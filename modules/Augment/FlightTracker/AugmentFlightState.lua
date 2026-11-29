@@ -35,7 +35,7 @@ local F = Y.Flight
 local KEYS = {
     "augmentFlightTrackerEnabled",
     "flightShowFlyingTo", "flightShowRoute", "flightShowStops", "flightShowOrigin",
-    "flightShowTimeLeft", "flightArrivalNotice",
+    "flightShowTimeLeft", "flightArrivalNotice", "flightShowStopLabels",
     "flightScale", "flightWidth", "flightOpacity", "flightBackground", "flightAccentBar",
     "flightFontPath", "flightFontSize", "flightTextOutlineType",
     "flightDestinationSize", "flightTimeSize", "flightArrivalSize",
@@ -353,6 +353,66 @@ function F.ShortName(name)
     if type(name) ~= "string" then return "" end
     local short = name:match("^([^,]+)")
     return short and (short:gsub("%s+$", "")) or name
+end
+
+-- Small words left out of a many-word name's initials.
+local MINOR_WORDS = { ["of"] = true, ["the"] = true, ["and"] = true, ["de"] = true, ["la"] = true, ["le"] = true, ["on"] = true, ["at"] = true }
+local UTF8_CHAR = "[%z\1-\127\194-\244][\128-\191]*"
+
+--- The first n characters of s, counting UTF-8 characters, not bytes.
+local function Prefix(s, n)
+    local out, count = {}, 0
+    for ch in s:gmatch(UTF8_CHAR) do
+        count = count + 1
+        if count > n then break end
+        out[count] = ch
+    end
+    return table.concat(out)
+end
+
+--- A short label for a flight point, for the dots on the route line.
+--- "Booty Bay, Stranglethorn" → "BB", "Light's Hope Chapel" → "LHC",
+--- "Ironforge" → "Iron". One word keeps its first four letters; more take the
+--- first letter of each word that is not a small word like "of".
+--- @param name string|nil
+--- @return string
+function F.Abbreviate(name)
+    local short = F.ShortName(name)
+    local words = {}
+    for w in short:gmatch("[^%s%-/]+") do
+        w = w:gsub("^[%(%[\"']+", "")
+        if w ~= "" then words[#words + 1] = w end
+    end
+    if #words == 0 then return "" end
+    if #words == 1 then return Prefix(words[1], 4) end
+    local initials = {}
+    for _, w in ipairs(words) do
+        if not MINOR_WORDS[w:lower()] then
+            initials[#initials + 1] = Prefix(w, 1):upper()
+        end
+    end
+    if #initials < 2 then return Prefix(words[#words], 4) end
+    return table.concat(initials)
+end
+
+--- Labels for every node of a route, each different from the rest: where two
+--- would read the same, both fall back to more of the name.
+--- @param nodes table route.nodes
+--- @return table labels
+function F.RouteLabels(nodes)
+    local labels, seen = {}, {}
+    for i, node in ipairs(nodes) do
+        labels[i] = F.Abbreviate(node.name)
+        seen[labels[i]] = (seen[labels[i]] or 0) + 1
+    end
+    for i, node in ipairs(nodes) do
+        if seen[labels[i]] > 1 and F.ShortName(node.name) ~= labels[i] then
+            local words = {}
+            for w in F.ShortName(node.name):gmatch("%S+") do words[#words + 1] = Prefix(w, 3) end
+            labels[i] = table.concat(words, " ")
+        end
+    end
+    return labels
 end
 
 --- Seconds as m:ss, or h:mm:ss past an hour.
