@@ -177,8 +177,66 @@ local function UnitHasData(u)
     return hasName
 end
 
+-- ============================================================================
+-- UNIT TOOLTIP FADE-OUT
+-- When the mouse leaves a world unit, Insight dismisses the unit tooltip.
+-- insightFadeOutDuration (seconds) fades it out over that time first; 0 hides
+-- it at once. The fade only lowers GameTooltip's alpha and never replaces any
+-- GameTooltip method (see the taint note above ApplyTRP3Integration). It stops,
+-- with the alpha back at 1, when the tooltip hides, is shown again, gets a new
+-- unit, or the mouse comes back onto a unit.
+-- ============================================================================
+
+local fadeFrame = CreateFrame("Frame")
+fadeFrame:Hide()
+local fadeElapsed  = 0
+local fadeDuration = 0
+
+local function StopUnitTooltipFade()
+    if not fadeFrame:IsShown() then return end
+    fadeFrame:Hide()
+    GameTooltip:SetAlpha(1)
+end
+
+local function ReadFadeOutDuration()
+    local v = tonumber(addon.GetDB and addon.GetDB("insightFadeOutDuration", Insight.FADE_OUT_DUR_DEFAULT))
+    if not v or v <= 0 then return 0 end
+    return v
+end
+
+fadeFrame:SetScript("OnUpdate", function(_, elapsed)
+    if not GameTooltip:IsShown() or SafeUnitExistsKnown("mouseover") == true then
+        StopUnitTooltipFade()
+        return
+    end
+    fadeElapsed = fadeElapsed + elapsed
+    local alpha = 1 - fadeElapsed / fadeDuration
+    if alpha <= 0 then
+        StopUnitTooltipFade()
+        GameTooltip:Hide()
+        return
+    end
+    GameTooltip:SetAlpha(alpha)
+end)
+
+--- Dismiss the unit tooltip once the mouse has left its unit: fade it out over
+-- insightFadeOutDuration seconds, or hide it at once when that is 0. A fade
+-- already running is left to finish.
+function Insight.DismissUnitTooltip()
+    if fadeFrame:IsShown() then return end
+    local duration = ReadFadeOutDuration()
+    if duration <= 0 then
+        GameTooltip:Hide()
+        return
+    end
+    fadeElapsed  = 0
+    fadeDuration = duration
+    fadeFrame:Show()
+end
+
 local function HookGameTooltipLifecycle()
     GameTooltip:HookScript("OnShow", function(self)
+        StopUnitTooltipFade()
         self._insightPlainShown = true
         -- Reset per-show so re-hover of same unit always reprocesses.
         self._insightUnitTooltipInstance = nil
@@ -201,6 +259,7 @@ local function HookGameTooltipLifecycle()
         end
     end)
     GameTooltip:HookScript("OnHide", function(self)
+        StopUnitTooltipFade()
         self._insightPlainShown = false
         self._insightUnitTooltipInstance = nil
         self._insightItemQuality = nil
@@ -219,6 +278,7 @@ local function HookGameTooltipLifecycle()
     -- the previous unit's width. SetFont fast-paths via cachedPath, so the
     -- repeat styling pass is cheap.
     hooksecurefunc(GameTooltip, "SetUnit", function(self)
+        StopUnitTooltipFade()
         self._insightUnitTooltipInstance = nil
         self._insightStyled = nil
     end)
@@ -1144,7 +1204,7 @@ eventFrame:SetScript("OnEvent", function(self, event, guid)
                     local ok, u = pcall(GameTooltip.GetUnit, GameTooltip)
                     if ok and UnitHasData(u) then return end
                 end
-                GameTooltip:Hide()
+                Insight.DismissUnitTooltip()
             end)
         end
         return
@@ -1171,7 +1231,7 @@ eventFrame:SetScript("OnEvent", function(self, event, guid)
                     if not TooltipPlainShown(GameTooltip) then return end
                     if not GameTooltip._insightUnitTooltip then return end
                     if SafeUnitExistsKnown("mouseover") == true then return end
-                    GameTooltip:Hide()
+                    Insight.DismissUnitTooltip()
                 end)
             end
         end
@@ -1214,7 +1274,7 @@ pollFrame:SetScript("OnUpdate", function(_, elapsed)
         local ok, u = pcall(GameTooltip.GetUnit, GameTooltip)
         if ok and UnitHasData(u) then return end
     end
-    GameTooltip:Hide()
+    Insight.DismissUnitTooltip()
 end)
 
 -- ============================================================================

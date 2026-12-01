@@ -18,6 +18,7 @@ addon.INSIGHT_KEYS = {
     insightFocusDynamicInFixed   = true,
     insightHideTooltipsInCombat  = true,
     insightBgOpacity             = true,
+    insightFadeOutDuration       = true,
     insightShowMount             = true,
     insightShowIlvl              = true,
     insightItemLevelMode         = true,
@@ -125,6 +126,8 @@ addon.INSIGHT_DEFAULTS = {
     insightBgOpacity             = 0.75,
     insightFontPath              = "__global__",
     insightHideTooltipsInCombat  = false,
+    -- Seconds a unit tooltip fades for once the mouse leaves the unit; 0 hides it at once.
+    insightFadeOutDuration       = 0,
     insightShowIcons             = true,
     insightBlankSeparator        = false,
     -- Player
@@ -195,6 +198,7 @@ addon.INSIGHT_LIMITS = {
     insightCursorOffsetX     = { min = -100, max = 100 },
     insightCursorOffsetY     = { min = -100, max = 100 },
     insightBgOpacity         = { min = 0,    max = 100 },
+    insightFadeOutDuration   = { min = 0,    max = 3 },
     insightPlayerHeaderSize  = { min = 8,    max = 24  },
     insightPlayerBodySize    = { min = 8,    max = 20  },
     insightPlayerBadgesSize  = { min = 6,    max = 20  },
