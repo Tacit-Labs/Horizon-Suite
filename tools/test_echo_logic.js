@@ -1939,6 +1939,18 @@ run(`
   fire("PLAYER_REGEN_ENABLED")
   check("leaving combat releases toasts", T.holding == false, tostring(T.holding))
 
+  -- echoCardCloseInCombat off: the card stays open through combat; the stack still closes.
+  local closeInCombat = A.ECHO_DEFAULTS.echoCardCloseInCombat
+  A.ECHO_DEFAULTS.echoCardCloseInCombat = false
+  K.Open("w:Brisa-Horizon")
+  C.Open("w:Brisa-Horizon")
+  fire("PLAYER_REGEN_DISABLED")
+  check("with close in combat off the card stays open", cf.root:IsShown(), "closed")
+  check("with close in combat off the stack still closes", not f.root:IsShown(), "shown")
+  fire("PLAYER_REGEN_ENABLED")
+  C.Hide()
+  A.ECHO_DEFAULTS.echoCardCloseInCombat = closeInCombat
+
   sessionKeys = { "w:Saved-Horizon", "bn:9" }
   clock = clock + 20
   fire("BN_FRIEND_INFO_CHANGED")

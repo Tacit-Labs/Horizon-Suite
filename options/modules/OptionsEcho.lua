@@ -382,6 +382,7 @@ local tail = {
     Toggle(L["ECHO_SHOW_TIMESTAMPS"], L["ECHO_SHOW_TIMESTAMPS_DESC"], "echoShowTimestamps", D.echoShowTimestamps),
     Toggle(L["ECHO_ANIMATE_CARD"], L["ECHO_ANIMATE_CARD_DESC"], "echoAnimateCard", D.echoAnimateCard),
     IntSlider("echoCardIdleClose", L["ECHO_CARD_IDLE_CLOSE"], L["ECHO_CARD_IDLE_CLOSE_DESC"], 5),
+    Toggle(L["ECHO_CARD_CLOSE_IN_COMBAT"], L["ECHO_CARD_CLOSE_IN_COMBAT_DESC"], "echoCardCloseInCombat", D.echoCardCloseInCombat),
 }
 for _, opt in ipairs(tail) do options[#options + 1] = opt end
 
