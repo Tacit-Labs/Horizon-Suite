@@ -129,6 +129,7 @@ function Echo.ApplyOptions()
     if stack and stack:IsShown() and Echo.Stack.Reanchor then Echo.Stack.Reanchor() end
     local card = _G.HorizonSuiteEchoCard
     if card and card:IsShown() and Echo.Card.Reanchor then Echo.Card.Reanchor() end
+    if Echo.All and Echo.All.ApplyChannelNames then Echo.All.ApplyChannelNames() end
     if Echo.Redraw then
         Echo.Redraw.Mark("tiles")
         -- Settings that change what a line shows (echoShowTimestamps) repaint open views.

@@ -350,6 +350,45 @@ function View.ShortName(s, max)
     return table.concat(out)
 end
 
+--- A channel's short name: the first letter of each word, upper-cased, where a word starts
+-- at a space or at a capital in a run-together name ("LookingForGroup" -> "LFG", "Trade"
+-- -> "T", "Local Defense" -> "LD"). Non-ASCII letters are kept as they are.
+-- @param name string
+-- @return string  "" for secret, empty or non-string input
+function View.ShortChannelName(name)
+    if Echo.IsSecret(name) or type(name) ~= "string" then return "" end
+    local out = {}
+    local startOfWord, lastWasLower = true, false
+    for c in name:gmatch(UTF8_CHAR) do
+        if c:match("^[%s%-_]$") then
+            startOfWord, lastWasLower = true, false
+        else
+            local upperAscii = c:match("^%u$") ~= nil
+            if startOfWord or (upperAscii and lastWasLower) then
+                out[#out + 1] = c:upper()
+            end
+            startOfWord = false
+            lastWasLower = c:match("^%l$") ~= nil
+        end
+    end
+    return table.concat(out)
+end
+
+--- How a channel names itself before its lines in the All view (echoChannelNames):
+-- "full" its whole name, "short" its initials (View.ShortChannelName), "hide" nothing.
+-- @param conv table  a channel conversation
+-- @return string|nil  nil when hidden
+function View.ChannelLabel(conv)
+    local name = View.DisplayName(conv)
+    local mode = Echo.Setting("echoChannelNames")
+    if mode == "hide" then return nil end
+    if mode == "short" then
+        local short = View.ShortChannelName(name)
+        if short ~= "" then return short end
+    end
+    return name
+end
+
 --- Upper-case a readable string, but only where the player's locale reads it naturally
 -- upper-cased; other locales (and accented Latin scripts) keep their own casing.
 -- @param s string
