@@ -19,6 +19,7 @@ ignore:
   - Docs/Branding/CurseForge
   - Docs/Contributions
   - Docs/Engineering
+  - Docs/Changelog
   - notes
   - "modules/*/notes"
   - locales/KeyNomenclature.md
