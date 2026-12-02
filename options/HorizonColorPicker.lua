@@ -24,6 +24,9 @@ local ALPHA_THUMB = 14
 local ALPHA_ROW_H = 32      -- opacity (label + slider) row height
 local ALPHA_ROW_GAP = 16    -- gap between the value row and the opacity row
 local ALPHA_SECTION_H = ALPHA_ROW_GAP + ALPHA_ROW_H  -- vertical space reclaimed when a colour has no alpha
+local BODY_TOP = 40          -- wheel's offset from the frame top (below the title bar)
+local SOURCE_ROW_H = 22      -- Custom / Class colour / Resource colour row
+local SOURCE_SECTION_H = SOURCE_ROW_H + 8  -- extra height when the picker offers colour sources
 
 local PRESET_COLS = 4
 local PRESET_GAP = 6
@@ -125,7 +128,12 @@ addon.ParseHexColor = ParseHexColor
 
 -- Singleton state.
 local P            -- the picker frame (built lazily)
-local state = { spec = nil, r = 1, g = 1, b = 1, a = 1, hasAlpha = false, suppress = false, orig = {} }
+local state = { spec = nil, r = 1, g = 1, b = 1, a = 1, hasAlpha = false, suppress = false, orig = {}, mode = "custom" }
+
+-- Colour sources (class colour / class resource colour). A picker opened with spec.sourceKey
+-- offers them; the choice is saved on OK and followed afterwards by ColorSources.lua.
+local SOURCE_MODES = { "custom", "class", "resource" }
+local function Sources() return addon.ColorSources end
 
 -- Account-wide saved palette: an ordered list of hex strings at the SavedVariables root
 -- (HorizonDB.customPalette), independent of profiles.
@@ -226,6 +234,10 @@ local function ConfirmClose()
     state.confirmed = true
     addon._colorPickerLive = nil  -- commit: let the option's heavy refresh run now
     local s = state.spec
+    -- Save the colour source first, so the option's refresh below already sees it.
+    if s and s.sourceKey and Sources() then
+        Sources().Set(s.sourceKey, state.mode ~= "custom" and state.mode or nil)
+    end
     if s and s.onConfirm then s.onConfirm(state.r, state.g, state.b, state.a) end
     P:Hide()
 end
@@ -286,9 +298,117 @@ local function EnsurePicker()
     f:SetPropagateKeyboardInput(true)
     tinsert(UISpecialFrames, "HorizonColorPicker")
 
+    -- Colour source row: Custom / Class colour / Resource colour (only with spec.sourceKey).
+    local sourceRow = CreateFrame("Frame", nil, f)
+    sourceRow:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -BODY_TOP)
+    sourceRow:SetPoint("RIGHT", f, "RIGHT", -14, 0)
+    sourceRow:SetHeight(SOURCE_ROW_H)
+    sourceRow:Hide()
+    f.sourceRow = sourceRow
+    f.sourceButtons = {}
+    local SOURCE_LABELS = {
+        custom   = { "COLOR_SOURCE_CUSTOM",   "Custom",          "COLOR_SOURCE_CUSTOM_TIP",   "A fixed colour you choose." },
+        class    = { "COLOR_SOURCE_CLASS",    "Class",    "COLOR_SOURCE_CLASS_TIP",    "Follows your class colour on every character that uses this profile." },
+        resource = { "COLOR_SOURCE_RESOURCE", "Resource", "COLOR_SOURCE_RESOURCE_TIP", "Follows the colour of your current power bar (mana, rage, energy and so on), including shapeshifts and spec changes." },
+    }
+    local function Text(key, fallback)
+        local v = L and rawget(L, key)
+        if v == nil and L then
+            local ok, got = pcall(function() return L[key] end)
+            if ok and got ~= key then v = got end
+        end
+        return v or fallback
+    end
+    local SOURCE_GAP = 6
+    local nSources = #SOURCE_MODES
+    local srcW = math.floor((CONTENT_W - (nSources - 1) * SOURCE_GAP) / nSources)
+    for i, mode in ipairs(SOURCE_MODES) do
+        local lab = SOURCE_LABELS[mode]
+        local b = CreateFrame("Button", nil, sourceRow)
+        b:SetSize(srcW, SOURCE_ROW_H)
+        b:SetPoint("TOPLEFT", sourceRow, "TOPLEFT", (i - 1) * (srcW + SOURCE_GAP), 0)
+        local bg = b:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(b); b.bg = bg
+        if addon.CreateBorder then addon.CreateBorder(b, Def.InputBorder) end
+        local hi = b:CreateTexture(nil, "HIGHLIGHT"); hi:SetAllPoints(b); hi:SetColorTexture(1, 1, 1, 0.06)
+        -- A dot of the colour the source gives now (class/resource only).
+        if mode ~= "custom" then
+            local dot = b:CreateTexture(nil, "ARTWORK")
+            dot:SetSize(8, 8); dot:SetPoint("LEFT", b, "LEFT", 6, 0)
+            b.dot = dot
+        end
+        local t = b:CreateFontString(nil, "OVERLAY")
+        SafeFont(t, Def.FontPath, VALUE_FONT_SIZE, nil)
+        t:SetPoint("LEFT", b, "LEFT", b.dot and 18 or 6, 0); t:SetPoint("RIGHT", b, "RIGHT", -4, 0)
+        t:SetJustifyH(b.dot and "LEFT" or "CENTER"); t:SetWordWrap(false)
+        t:SetText(Text(lab[1], lab[2]))
+        b.text = t
+        b.mode = mode
+        b:SetScript("OnClick", function() if f.SelectSource then f:SelectSource(mode) end end)
+        b:SetScript("OnEnter", function()
+            GameTooltip:SetOwner(b, "ANCHOR_TOP")
+            GameTooltip:SetText(Text(lab[1], lab[2]), 1, 1, 1, 1, true)
+            GameTooltip:AddLine(Text(lab[3], lab[4]), 0.8, 0.8, 0.8, true)
+            if b.unavailable then
+                GameTooltip:AddLine(Text("COLOR_SOURCE_UNAVAILABLE", "Not available for this character."), 1, 0.4, 0.4, true)
+            end
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        f.sourceButtons[i] = b
+    end
+
+    -- Paint the source buttons: the chosen one in the accent, unavailable ones faded.
+    function f:RefreshSources()
+        if not sourceRow:IsShown() then return end
+        local src = Sources()
+        for _, b in ipairs(f.sourceButtons) do
+            local selected = (state.mode == b.mode)
+            local ac, ib = Def.AccentColor, Def.InputBg
+            if selected then b.bg:SetColorTexture(ac[1] * 0.5, ac[2] * 0.5, ac[3] * 0.6, 1)
+            else b.bg:SetColorTexture(ib[1], ib[2], ib[3], ib[4]) end
+            local tc = selected and Def.TextColorTitleBar or Def.TextColorLabel
+            b.text:SetTextColor(tc[1], tc[2], tc[3], 1)
+            b.unavailable = false
+            if b.dot then
+                local r, g, bb
+                if src then r, g, bb = src.Resolve(b.mode) end
+                b.unavailable = (r == nil)
+                if r then b.dot:SetColorTexture(r, g, bb, 1) else b.dot:SetColorTexture(0.3, 0.3, 0.3, 1) end
+            end
+            b:SetAlpha(b.unavailable and 0.45 or 1)
+        end
+    end
+
+    -- Choose a colour source. Class/resource set the colour to what the source gives now.
+    function f:SelectSource(mode)
+        if mode == "custom" then
+            state.mode = "custom"
+            f:RefreshSources()
+            return
+        end
+        local src = Sources()
+        local r, g, b
+        if src then r, g, b = src.Resolve(mode) end
+        if not r then return end
+        state.mode = mode
+        state.r, state.g, state.b = r, g, b
+        state.suppress = true  -- keep OnColorSelect from flipping the mode back to custom
+        f.colorSelect:SetColorRGB(r, g, b)
+        state.suppress = false
+        f:Refresh()
+        FireChange()
+    end
+
+    -- Lay the body out below the title bar, leaving room for the source row when it shows.
+    function f:PlaceBody(showSources)
+        sourceRow:SetShown(showSources and true or false)
+        f.colorSelect:ClearAllPoints()
+        f.colorSelect:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -(BODY_TOP + (showSources and SOURCE_SECTION_H or 0)))
+    end
+
     -- ColorSelect: hue/sat wheel + value bar.
     local cs = CreateFrame("ColorSelect", nil, f)
-    cs:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -40)
+    cs:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -BODY_TOP)  -- moved down by PlaceBody when sources show
     cs:SetSize(WHEEL_SIZE + VALUE_W + 24, WHEEL_SIZE)
 
     -- SPIKE: ColorSelect paints the wheel/value art itself; here we hand it created Texture objects.
@@ -326,6 +446,7 @@ local function EnsurePicker()
     cs:SetScript("OnColorSelect", function(_, r, g, b)
         if state.suppress then return end
         state.r, state.g, state.b = r, g, b
+        state.mode = "custom"  -- any hand-picked colour (wheel, hex, RGB, palette, Reset) is fixed
         if P and P.Refresh then P:Refresh() end
         FireChange()
     end)
@@ -627,6 +748,7 @@ local function EnsurePicker()
         if f.gBox and not f.gBox:HasFocus() then f.gBox:SetText(Round(state.g)) end
         if f.bBox and not f.bBox:HasFocus() then f.bBox:SetText(Round(state.b)) end
         if state.hasAlpha and f.placeAlpha then f.placeAlpha() end
+        if f.RefreshSources then f:RefreshSources() end
     end
 
     -- Re-fit the hex + R/G/B value fonts so their widest possible content always fits the box. Run
@@ -660,6 +782,10 @@ function addon.OpenColorPicker(spec)
     state.r, state.g, state.b = spec.r or 1, spec.g or 1, spec.b or 1
     state.a = state.hasAlpha and (spec.a or 1) or 1
     state.orig = { r = state.r, g = state.g, b = state.b, a = state.a }
+    -- Colour source: offered when the caller names where the choice is kept (spec.sourceKey).
+    local showSources = (type(spec.sourceKey) == "string" and Sources() ~= nil)
+    state.mode = (showSources and Sources().Get(spec.sourceKey)) or "custom"
+    f:PlaceBody(showSources)
     f.oldSwatch:SetColorTexture(state.r, state.g, state.b, state.a)
     state.suppress = true
     f.colorSelect:SetColorRGB(state.r, state.g, state.b)
@@ -668,7 +794,7 @@ function addon.OpenColorPicker(spec)
     f.alphaRow:SetShown(state.hasAlpha)
     -- Collapse the frame when there's no opacity slider so the footer sits just below the value row,
     -- instead of leaving the (hidden) alpha row's space as dead air.
-    f:SetHeight(state.hasAlpha and PICKER_H or (PICKER_H - ALPHA_SECTION_H))
+    f:SetHeight((state.hasAlpha and PICKER_H or (PICKER_H - ALPHA_SECTION_H)) + (showSources and SOURCE_SECTION_H or 0))
     if state.hasAlpha and f.placeAlpha then f.placeAlpha() end
     f:BuildPalette()
     -- The picker is a singleton (built once), so unlike per-open widgets it won't have picked up a
