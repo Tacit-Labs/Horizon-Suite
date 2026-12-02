@@ -19,6 +19,31 @@ local addon = _G.HorizonSuite
 
 addon.PATCH_NOTES = {
 
+    ["6.17.0"] = {
+        date = "2026-12-02",
+        {
+            section = "New Features",
+            bullets = {
+                "Vista: Ctrl-click the minimap to drop the game's map pin on that spot and track it, as on the world map. It's on by default; turn it off under Vista > General > Behaviour.",
+                "Axis: every colour picker can now follow your class colour or your resource colour (energy, rage, mana and so on) instead of a fixed colour, across characters, forms and specs.",
+                "Focus: with Auto-focus closest on, Follow auto-focus moves the TomTom arrow to each quest it picks as you move. It's under Interactions > TomTom, next to Quest waypoint.",
+                "Focus: quest item buttons beside each quest can sit on the left or the right. Choose under Buttons & tooltips.",
+                "Echo: new-message pop-ups can wrap a long message over up to six lines, so you can read it without opening Echo. Set Pop-up lines under Pop-ups.",
+            },
+        },
+        {
+            section = "Improvements",
+            bullets = {
+                "Echo: channel lines in the All view can show the full channel name, short initials such as [G], [T] and [LFG], or no name at all.",
+                "Echo: times can read 3:05 pm instead of 15:05. Set it under Look > Card > Clock.",
+                "Echo: a new Close in combat switch keeps the conversation card open through a fight. With Auto-close after set to 0 as well, it stays open until you close it.",
+                "Focus: with Group by zone on, Ready at bottom lists quests ready to turn in after the rest of their zone.",
+                "Focus: the floating quest item can show only for quests in your current zone, dungeon or raid.",
+                "Augment: each dot on the flight tracker's route line shows a short name for its flight point, such as BB for Booty Bay. Turn it off under Flight tracker > What it shows.",
+            },
+        },
+    },
+
     ["6.16.0"] = {
         date = "2026-11-25",
         {
