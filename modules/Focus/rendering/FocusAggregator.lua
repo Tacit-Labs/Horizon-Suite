@@ -149,6 +149,9 @@ local function SetOwnedSuperTrack(closest)
     local verifyOk, verifyCur = pcall(C_SuperTrack.GetSuperTrackedQuestID)
     if verifyOk and verifyCur == closest then
         focus.proximityAutoOwnedQID = closest
+        -- Auto-focus just took the focus back, so something else may hold the arrow (a quest
+        -- the player clicked with Quest waypoint on). Forget the last placement and re-place.
+        focus.proximityTomTomQID = nil
         MoveTomTomToAutoFocus(closest)
     end
 end

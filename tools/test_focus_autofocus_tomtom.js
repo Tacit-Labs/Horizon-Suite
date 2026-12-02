@@ -131,5 +131,10 @@ check('option off then on again: arrow placed again', (pass(108, { option: false
 check('no coordinates yet: nothing placed', pass(109, { ...on, nocoords: true }), '');
 check('coordinates arrive on a later pass: placed then', pass(109, on), '109k');
 
+// A quest focused by hand (its click moved the arrow there) loses focus to Auto-focus again:
+// the arrow must come back, even though it was last placed on this same quest.
+check('auto-focus takes focus back from a hand-picked quest: arrow comes back',
+  (pass(110, on), pass(110, { ...on, super: 200 })), '110k');
+
 console.log(failures ? failures + ' failed' : 'all passed');
 process.exit(failures ? 1 : 0);
