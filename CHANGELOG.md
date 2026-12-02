@@ -10,6 +10,25 @@ All notable changes to Horizon Suite are documented here.
 
 ---
 
+## [6.17.0] – 2026-12-02
+
+### ✨ New Features
+- **(Vista) Ctrl-click to place a map pin** — Ctrl-click the minimap to drop the game's map pin on that spot and track it, as on the world map. It's on by default; turn it off under Vista → General → Behaviour.
+- **(Axis) Class and Resource colours** — Every colour picker can now follow your class colour or your resource colour (energy, rage, mana and so on) instead of a fixed colour, and keeps following it across characters, forms and specs.
+- **(Focus) Follow auto-focus** — With Auto-focus closest on, the TomTom arrow moves to each quest it picks as you move. Turn it on under Interactions → TomTom, next to Quest waypoint.
+- **(Focus) Item button side** — Quest item buttons beside each quest can sit on the left or the right. Choose under Buttons & tooltips.
+- **(Echo) Pop-up lines** — New-message pop-ups can wrap a long message over up to six lines, so you can read it without opening Echo. Set it under Pop-ups.
+
+### 🔧 Improvements
+- **(Echo) Channel names** — Channel lines in the All view can show the full channel name, short initials such as [G], [T] and [LFG], or no name at all.
+- **(Echo) 12-hour clock** — Echo's times can read 3:05 pm instead of 15:05. Set it under Look → Card → Clock.
+- **(Echo) Close in combat** — A new switch keeps the conversation card open through a fight. With Auto-close after set to 0 as well, the card stays open until you close it.
+- **(Focus) Ready at bottom** — With Group by zone on, quests ready to turn in can be listed after the rest of their zone.
+- **(Focus) Floating item only in its zone** — The floating quest item can show only for quests in your current zone, dungeon or raid.
+- **(Augment) Stop names on flight routes** — Each dot on the flight tracker's route line shows a short name for its flight point, such as BB for Booty Bay. Turn it off under Flight tracker → What it shows.
+
+---
+
 ## [6.16.0] – 2026-11-25
 
 ### ✨ New Features
