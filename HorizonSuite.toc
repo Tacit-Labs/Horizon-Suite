@@ -156,6 +156,7 @@ modules/Vista/VistaTeleports.lua
 modules/Vista/VistaCore.lua
 modules/Vista/VistaSlash.lua
 modules/Vista/VistaModule.lua
+modules/Vista/VistaMapPin.lua
 
 modules/Insight/InsightShared.lua
 modules/Insight/InsightPlayerTooltip.lua
