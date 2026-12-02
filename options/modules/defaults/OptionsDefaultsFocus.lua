@@ -193,6 +193,7 @@ addon.FOCUS_DEFAULTS = {
     proximityAutoSuperTrack   = false,
     proximityAutoBehaviour    = "always",
     proximityAutoIncludeUntracked = false,
+    proximityAutoTomTom       = false,
     showCurrentQuestCategory  = true,
     currentQuestWindowSec     = 60,
     groupQuestsByZone         = false,
