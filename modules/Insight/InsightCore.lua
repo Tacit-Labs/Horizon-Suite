@@ -179,24 +179,16 @@ end
 
 -- ============================================================================
 -- UNIT TOOLTIP FADE-OUT
--- When the mouse leaves a world unit, Insight dismisses the unit tooltip.
--- insightFadeOutDuration (seconds) fades it out over that time first; 0 hides
--- it at once. The fade only lowers GameTooltip's alpha and never replaces any
--- GameTooltip method (see the taint note above ApplyTRP3Integration). It stops,
--- with the alpha back at 1, when the tooltip hides, is shown again, gets a new
--- unit, or the mouse comes back onto a unit.
+-- When the mouse leaves a world unit the client hides GameTooltip itself, in
+-- the same frame, before Insight can do anything. So the fade can't be on
+-- GameTooltip: at OnHide, InsightTooltipFader.lua copies the tooltip as it
+-- looked and fades the copy over insightFadeOutDuration seconds (0 = no fade,
+-- as before the setting existed). The copy goes as soon as any tooltip shows
+-- again, e.g. the mouse lands back on the unit. GameTooltip itself is only
+-- read, never changed (see the taint note above ApplyTRP3Integration).
 -- ============================================================================
 
-local fadeFrame = CreateFrame("Frame")
-fadeFrame:Hide()
-local fadeElapsed  = 0
-local fadeDuration = 0
-
-local function StopUnitTooltipFade()
-    if not fadeFrame:IsShown() then return end
-    fadeFrame:Hide()
-    GameTooltip:SetAlpha(1)
-end
+local unitTooltipFader
 
 local function ReadFadeOutDuration()
     local v = tonumber(addon.GetDB and addon.GetDB("insightFadeOutDuration", Insight.FADE_OUT_DUR_DEFAULT))
@@ -204,34 +196,33 @@ local function ReadFadeOutDuration()
     return v
 end
 
-fadeFrame:SetScript("OnUpdate", function(_, elapsed)
-    if not GameTooltip:IsShown() or SafeUnitExistsKnown("mouseover") == true then
-        StopUnitTooltipFade()
-        return
-    end
-    fadeElapsed = fadeElapsed + elapsed
-    local alpha = 1 - fadeElapsed / fadeDuration
-    if alpha <= 0 then
-        StopUnitTooltipFade()
-        GameTooltip:Hide()
-        return
-    end
-    GameTooltip:SetAlpha(alpha)
-end)
+local function StopUnitTooltipFade()
+    if unitTooltipFader then unitTooltipFader:Stop() end
+end
 
---- Dismiss the unit tooltip once the mouse has left its unit: fade it out over
--- insightFadeOutDuration seconds, or hide it at once when that is 0. A fade
--- already running is left to finish.
-function Insight.DismissUnitTooltip()
-    if fadeFrame:IsShown() then return end
+--- GameTooltip just hid while showing a unit: fade a copy of it out when the
+-- setting is on and the mouse has left the unit.
+local function FadeOutHiddenUnitTooltip(tooltip)
+    if not tooltip._insightUnitTooltip then return end
+    if not Insight.IsInsightEnabled() then return end
+    if addon.GetDB("insightHideTooltipsInCombat", false) and InCombatLockdown() then return end
+    if SafeUnitExistsKnown("mouseover") == true then return end
     local duration = ReadFadeOutDuration()
-    if duration <= 0 then
-        GameTooltip:Hide()
-        return
+    if duration <= 0 then return end
+    if not unitTooltipFader then
+        if not Insight.CreateTooltipFader then return end
+        unitTooltipFader = Insight.CreateTooltipFader(tooltip, UIParent)
     end
-    fadeElapsed  = 0
-    fadeDuration = duration
-    fadeFrame:Show()
+    local ok, err = pcall(unitTooltipFader.Start, unitTooltipFader, duration)
+    if not ok then
+        addon.Log.debug("insight", "fade-out copy failed: " .. tostring(err))
+    end
+end
+
+--- Dismiss the unit tooltip once the mouse has left its unit. The OnHide hook
+-- below fades a copy when insightFadeOutDuration is above 0.
+function Insight.DismissUnitTooltip()
+    GameTooltip:Hide()
 end
 
 local function HookGameTooltipLifecycle()
@@ -259,7 +250,8 @@ local function HookGameTooltipLifecycle()
         end
     end)
     GameTooltip:HookScript("OnHide", function(self)
-        StopUnitTooltipFade()
+        -- Before the fields below are cleared: it needs _insightUnitTooltip.
+        FadeOutHiddenUnitTooltip(self)
         self._insightPlainShown = false
         self._insightUnitTooltipInstance = nil
         self._insightItemQuality = nil
