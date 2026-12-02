@@ -67,6 +67,9 @@ addon.ECHO_DEFAULTS = {
     echoAnimateCard        = true,
     -- A conversation line's time (HH:MM) beside it; feed lines always show theirs.
     echoShowTimestamps     = false,
+    -- How every Echo time reads (EchoView.lua FeedTime/PinTime): "24h" ("21:04") or
+    -- "12h" ("9:04 pm").
+    echoClock              = "24h",
     -- Seconds untouched before the card closes itself (EchoCard.lua); 0 keeps it open.
     echoCardIdleClose      = 30,
     -- Chat groups (modules/Echo/EchoGroups.lua). A blank name leaves the group unused;

@@ -380,6 +380,10 @@ local tail = {
     IntSlider("echoCardHeight", L["ECHO_CARD_HEIGHT"], L["ECHO_CARD_SIZE_DESC"], 10),
     IntSlider("echoCardTextSize", L["ECHO_CARD_TEXT_SIZE"], L["ECHO_CARD_TEXT_SIZE_DESC"], 1),
     Toggle(L["ECHO_SHOW_TIMESTAMPS"], L["ECHO_SHOW_TIMESTAMPS_DESC"], "echoShowTimestamps", D.echoShowTimestamps),
+    { type = "dropdown", name = L["ECHO_CLOCK"], desc = L["ECHO_CLOCK_DESC"], dbKey = "echoClock",
+      options = { { L["ECHO_CLOCK_24H"], "24h" }, { L["ECHO_CLOCK_12H"], "12h" } }, preserveOrder = true,
+      get = function() return getDB("echoClock", D.echoClock) end,
+      set = function(v) setDB("echoClock", v) end },
     Toggle(L["ECHO_ANIMATE_CARD"], L["ECHO_ANIMATE_CARD_DESC"], "echoAnimateCard", D.echoAnimateCard),
     IntSlider("echoCardIdleClose", L["ECHO_CARD_IDLE_CLOSE"], L["ECHO_CARD_IDLE_CLOSE_DESC"], 5),
 }
