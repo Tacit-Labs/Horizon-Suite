@@ -108,6 +108,7 @@ run(`
   check("on: SLUG alone kept", addon.ResolveTextFlags("SLUG") == "SLUG")
   check("on: MONOCHROME, OUTLINE kept order", addon.ResolveTextFlags("MONOCHROME, THICKOUTLINE") == "MONOCHROME")
   check("on: empty stays empty", addon.ResolveTextFlags("") == "")
+  check("on: NONE (Augment flight) becomes empty", addon.ResolveTextFlags("NONE") == "")
   check("on: shadow alpha 0", addon.ResolveShadowAlpha(0.8) == 0)
 
   addon.ApplyTextShadow(fs, 1, -1, 0, 0, 0, 1)
@@ -154,6 +155,37 @@ const enUS = read('locales/horizon/enUS.lua');
 jsCheck('enUS name', /L\["AXIS_REMOVE_TEXT_EFFECTS"\]/.test(enUS));
 jsCheck('enUS description', /L\["AXIS_REMOVE_TEXT_EFFECTS_DESC"\]/.test(enUS));
 jsCheck('toggle on the Axis global font card', /dbKey = "removeTextOutlinesShadows"/.test(read('options/modules/OptionsGlobal.lua')));
+
+// --- No module passes an outline flag straight to SetFont -------------------------------
+// Every SetFont in modules/ must take its flags from a variable or through
+// ResolveTextFlags, never a literal "OUTLINE"/"THICKOUTLINE", and every drop
+// shadow goes through addon.ApplyTextShadow.
+function walk(dir, out) {
+  for (const name of fs.readdirSync(REPO + dir)) {
+    const rel = dir + '/' + name;
+    if (fs.statSync(REPO + rel).isDirectory()) walk(rel, out);
+    else if (name.endsWith('.lua')) out.push(rel);
+  }
+  return out;
+}
+const MODULE_FILES = (process.env.HS_TEXT_EFFECTS_SCAN || 'modules').split(',');
+for (const root of MODULE_FILES) {
+  for (const file of walk(root, [])) {
+    const lines = read(file).split('\n');
+    lines.forEach((line, i) => {
+      const code = line.replace(/--.*$/, '');
+      if (/SetFont\b[^\n]*"(THICK)?OUTLINE"/.test(code) && !/ResolveTextFlags/.test(code)) {
+        jsCheck(`${file}:${i + 1} passes a raw outline flag to SetFont`, false, code.trim());
+      }
+      if (/and "(THICK)?OUTLINE" or/.test(code)) {
+        jsCheck(`${file}:${i + 1} picks a raw outline flag`, false, code.trim());
+      }
+      if (/:SetShadow(Offset|Color)\(/.test(code)) {
+        jsCheck(`${file}:${i + 1} sets a shadow outside addon.ApplyTextShadow`, false, code.trim());
+      }
+    });
+  }
+}
 
 run(`
   print(string.format("text effects (lua): %d passed, %d failed", PASS, FAIL))
