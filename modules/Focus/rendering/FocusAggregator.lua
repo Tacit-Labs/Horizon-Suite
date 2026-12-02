@@ -1015,6 +1015,11 @@ local function ReadTrackedQuests()
         table.insert(quests, 1, addon.testQuestItem)
     end
 
+    -- Keep the last read so other modules (Presence's blind quest-update lookup) can use it
+    -- instead of running this whole read again on every QUEST_LOG_UPDATE.
+    addon.focus.lastTrackedQuests = quests
+    addon.focus.lastTrackedQuestsAt = GetTime and GetTime() or 0
+
     return quests
 end
 
