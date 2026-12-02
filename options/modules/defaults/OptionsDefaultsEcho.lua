@@ -69,6 +69,8 @@ addon.ECHO_DEFAULTS = {
     echoShowTimestamps     = false,
     -- Seconds untouched before the card closes itself (EchoCard.lua); 0 keeps it open.
     echoCardIdleClose      = 30,
+    -- Close the card when combat starts (EchoModule.lua); the combat log's card stays either way.
+    echoCardCloseInCombat  = true,
     -- Chat groups (modules/Echo/EchoGroups.lua). A blank name leaves the group unused;
     -- echoGroupOf maps a member id to its group index. Read through Echo.Setting; never
     -- mutate these tables in place.
