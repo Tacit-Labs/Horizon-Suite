@@ -1625,19 +1625,30 @@ local function PopulateEntry(entry, questData, groupKey)
                         and addon.GetDB("showAHSearchButton", true)
                         and IsAuctionatorAvailable() and IsAHOpen() and true or false
     local ahBtnSize   = S(addon.AH_BTN_SIZE or 22)
-    local gutterW     = 0
-    if showItemBtn and showLfgBtn then
-        gutterW = itemBtnSize + gutterGap + lfgBtnSize + gutterGap
-    elseif showItemBtn then
-        gutterW = itemBtnSize + gutterGap
-    elseif showLfgBtn then
-        gutterW = lfgBtnSize + gutterGap
+    -- Quest item button side (#597): right shares the gutter with LFG (as before);
+    -- left sits after the quest type icon column and pushes the title right.
+    local itemIconColW = 0
+    if showQuestIcons then
+        itemIconColW = S(addon.GetEffectiveQuestIconSize and addon.GetEffectiveQuestIconSize() or (addon.QUEST_TYPE_ICON_SIZE or 14)) + S(6)
     end
-    if showAhBtn then
-        gutterW = ahBtnSize + gutterGap
-    end
+    local itemLayout = addon.ComputeQuestItemButtonLayout({
+        showItem   = showItemBtn,
+        showLfg    = showLfgBtn,
+        showAh     = showAhBtn,
+        side       = addon.GetDB("questItemButtonSide", "right"),
+        itemSize   = itemBtnSize,
+        lfgSize    = lfgBtnSize,
+        ahSize     = ahBtnSize,
+        gap        = gutterGap,
+        leftStartX = itemIconColW,
+    })
+    local gutterW     = itemLayout.rightGutterW
+    local itemLeftPadW = itemLayout.leftPadW
     if gutterW > 0 then
         textWidth = textWidth - gutterW
+    end
+    if itemLeftPadW > 0 then
+        textWidth = textWidth - itemLeftPadW
     end
 
     -- RS nav gutter: delegated to the RareScanner integration module.
@@ -1648,7 +1659,7 @@ local function PopulateEntry(entry, questData, groupKey)
     end
     local rsModelSize = (addon.focus.rs and addon.focus.rs.RS_MODEL_SIZE) and S(addon.focus.rs.RS_MODEL_SIZE) or S(32)
     local rsNavLeftOffset = 0
-    if gutterW == 0 then
+    if gutterW == 0 and itemLeftPadW == 0 then
         if showRsNav then
             rsNavLeftOffset = rsNavBtnSize + rsNavGap
             textWidth = textWidth - rsNavLeftOffset - (rsNavBtnSize + rsNavGap)
@@ -1663,7 +1674,7 @@ local function PopulateEntry(entry, questData, groupKey)
     end
     local sdModelSize = (addon.focus.sd and addon.focus.sd.SD_MODEL_SIZE) and S(addon.focus.sd.SD_MODEL_SIZE) or S(64)
     local sdNavLeftOffset = 0
-    if gutterW == 0 then
+    if gutterW == 0 and itemLeftPadW == 0 then
         if showSdNav then
             sdNavLeftOffset = sdNavBtnSize + sdNavGap
             textWidth = textWidth - sdNavLeftOffset - (sdNavBtnSize + sdNavGap)
@@ -1725,6 +1736,10 @@ local function PopulateEntry(entry, questData, groupKey)
             local iconW = S(addon.GetEffectiveQuestIconSize and addon.GetEffectiveQuestIconSize() or (addon.QUEST_TYPE_ICON_SIZE or 14))
             local iconTitleGap = S(6)
             extraTitlePad = iconW + iconTitleGap
+        end
+        -- Shift title right to clear a left-side quest item button.
+        if itemLeftPadW > 0 then
+            extraTitlePad = extraTitlePad + itemLeftPadW
         end
         -- Shift title right to clear the left nav button.
         if showRsNav and rsNavLeftOffset > 0 then
@@ -2162,21 +2177,16 @@ local function PopulateEntry(entry, questData, groupKey)
     -- Re-apply icon-mode title offset because ApplyHighlightStyle resets the anchor.
     ApplyIconModeTitleOffset()
 
-    -- Right-side gutter: position item button and/or LFG button.
-    -- Both are anchored from the entry's TOPRIGHT, right-aligned.
-    -- Layout (right to left): [entry TOPRIGHT] [LFG btn] [gap] [item btn] [gap] [text]
-    -- When only one is present, it sits at the rightmost position.
+    -- Item button and LFG button. Right side (default), right to left:
+    -- [entry TOPRIGHT] [LFG btn] [gap] [item btn] [gap] [text]; when only one is present it
+    -- sits rightmost. Left side: [icon] [item btn] [gap] [title], LFG stays rightmost.
     if showItemBtn then
         entry.itemLink = questData.itemLink
         entry.itemBtn._itemLink = questData.itemLink
         entry.itemBtn.icon:SetTexture(questData.itemTexture)
         entry.itemBtn:SetSize(itemBtnSize, itemBtnSize)
         entry.itemBtn:ClearAllPoints()
-        if showLfgBtn then
-            entry.itemBtn:SetPoint("TOPRIGHT", entry, "TOPRIGHT", -(lfgBtnSize + gutterGap), 2)
-        else
-            entry.itemBtn:SetPoint("TOPRIGHT", entry, "TOPRIGHT", 0, 2)
-        end
+        entry.itemBtn:SetPoint(itemLayout.itemPoint, entry, itemLayout.itemPoint, itemLayout.itemX, 2)
         entry.itemBtn:Show()
         addon.ApplyItemCooldown(entry.itemBtn.cooldown, questData.itemLink)
     else
