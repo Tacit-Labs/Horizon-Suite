@@ -83,6 +83,13 @@ L["SEARCH_FONTS"]                                             = "Search fonts...
 -- =====================================================================
 L["COLOR_PICKER_TITLE"]                                       = "Choose a colour"
 L["COLOR_SAVE_CURRENT"]                                       = "Save current colour"
+L["COLOR_SOURCE_CUSTOM"]                                        = "Custom"
+L["COLOR_SOURCE_CUSTOM_TIP"]                                    = "A fixed colour you choose."
+L["COLOR_SOURCE_CLASS"]                                         = "Class"
+L["COLOR_SOURCE_CLASS_TIP"]                                     = "Follows your class colour, on every character that uses this profile."
+L["COLOR_SOURCE_RESOURCE"]                                      = "Resource"
+L["COLOR_SOURCE_RESOURCE_TIP"]                                  = "Follows the colour of your current power bar (mana, rage, energy and so on), through shapeshifts and spec changes."
+L["COLOR_SOURCE_UNAVAILABLE"]                                   = "Not available for this character."
 L["COLOR_RESTORE_CLASS"]                                      = "Right-click: class colour"
 L["OPACITY"]                                                  = "Opacity"
 

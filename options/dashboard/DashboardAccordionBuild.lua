@@ -810,6 +810,8 @@ function addon.DashboardAccordionBuild_Init(f, p)
             else
                 keys[1] = opt.dbKey
                 keyRows[1] = opt
+                -- A reset colour is a fixed colour again, not a followed class/resource colour.
+                if opt.type == "color" and addon.ColorSources then addon.ColorSources.ClearUnder(opt.dbKey) end
                 if opt.type == "color" and addon.OptionSplitColorKeys then
                     for _, k in ipairs(addon.OptionSplitColorKeys(opt.dbKey)) do keys[#keys + 1] = k end
                 end
@@ -1083,7 +1085,7 @@ function addon.DashboardAccordionBuild_Init(f, p)
                     end
                 elseif opt.type == "color" then
                     widget = _G.OptionsWidgets_CreateColorSwatch(currentCard.settingsContainer, displayName, opt.desc or "", g, s, opt.hasAlpha, opt.tooltip, opt.liveThrottle,
-                        type(opt.disabled) == "function" and opt.disabled or nil)
+                        type(opt.disabled) == "function" and opt.disabled or nil, opt.dbKey)
                     if widget and widget.Refresh then detailOptionFrames[optId] = widget end
                 elseif opt.type == "presencePreview" then
                     local previewWidget = addon.Presence and addon.Presence.CreatePreviewWidget and addon.Presence.CreatePreviewWidget(currentCard.settingsContainer, {
@@ -1204,7 +1206,7 @@ function addon.DashboardAccordionBuild_Init(f, p)
                             if not addon._colorPickerLive and addon.OptionsData_NotifyMainAddon then addon.OptionsData_NotifyMainAddon() end
                         end
                         local labelText = L[(opt.labelMap and opt.labelMap[key]) or key:gsub("^%l", string.upper)]
-                        local row = _G.OptionsWidgets_CreateColorSwatchRow(cmContainer, nil, labelText, defaultMap[key], getTbl, setKeyVal, function() if addon.OptionsData_NotifyMainAddon then addon.OptionsData_NotifyMainAddon() end end)
+                        local row = _G.OptionsWidgets_CreateColorSwatchRow(cmContainer, nil, labelText, defaultMap[key], getTbl, setKeyVal, function() if addon.OptionsData_NotifyMainAddon then addon.OptionsData_NotifyMainAddon() end end, nil, nil, nil, opt.dbKey .. "/" .. key)
                         row:ClearAllPoints()
                         row:SetPoint("TOPLEFT", cmContainer, "TOPLEFT", 10, yOff)
                         row:SetPoint("RIGHT", cmContainer, "RIGHT", 0, 0)
@@ -1213,6 +1215,7 @@ function addon.DashboardAccordionBuild_Init(f, p)
                     end
 
                     local resetBtn = _G.OptionsWidgets_CreateButton(cmContainer, L["FOCUS_RESET_QUEST_TYPES"], function()
+                        if addon.ColorSources then addon.ColorSources.ClearUnder(opt.dbKey) end
                         _G.OptionsData_SetDB(opt.dbKey, nil)
                         _G.OptionsData_SetDB("sectionColors", nil)
                         for _, sw in ipairs(swatches) do if sw.Refresh then sw:Refresh() end end
@@ -1229,7 +1232,7 @@ function addon.DashboardAccordionBuild_Init(f, p)
                     for _, ov in ipairs(opt.overrides or {}) do
                         local getTbl = function() return _G.OptionsData_GetDB(ov.dbKey, nil) end
                         local setKeyVal = function(v) _G.OptionsData_SetDB(ov.dbKey, v); if not addon._colorPickerLive and addon.OptionsData_NotifyMainAddon then addon.OptionsData_NotifyMainAddon() end end
-                        local row = _G.OptionsWidgets_CreateColorSwatchRow(cmContainer, nil, ov.name, ov.default, getTbl, setKeyVal, function() if addon.OptionsData_NotifyMainAddon then addon.OptionsData_NotifyMainAddon() end end)
+                        local row = _G.OptionsWidgets_CreateColorSwatchRow(cmContainer, nil, ov.name, ov.default, getTbl, setKeyVal, function() if addon.OptionsData_NotifyMainAddon then addon.OptionsData_NotifyMainAddon() end end, nil, nil, nil, ov.dbKey)
                         row:ClearAllPoints()
                         row:SetPoint("TOPLEFT", cmContainer, "TOPLEFT", 10, yOff)
                         row:SetPoint("RIGHT", cmContainer, "RIGHT", 0, 0)
@@ -1238,7 +1241,10 @@ function addon.DashboardAccordionBuild_Init(f, p)
                     end
 
                     local resetOv = _G.OptionsWidgets_CreateButton(cmContainer, L["FOCUS_RESET_OVERRIDES"], function()
-                        for _, ov in ipairs(opt.overrides or {}) do _G.OptionsData_SetDB(ov.dbKey, nil) end
+                        for _, ov in ipairs(opt.overrides or {}) do
+                            if addon.ColorSources then addon.ColorSources.ClearUnder(ov.dbKey) end
+                            _G.OptionsData_SetDB(ov.dbKey, nil)
+                        end
                         for _, r in ipairs(overrideRows) do if r.Refresh then r:Refresh() end end
                         if addon.OptionsData_NotifyMainAddon then addon.OptionsData_NotifyMainAddon() end
                     end, { width = 120, height = 22 })
@@ -1340,6 +1346,7 @@ function addon.DashboardAccordionBuild_Init(f, p)
 
                         local resetBtn = _G.OptionsWidgets_CreateButton(card, L["FOCUS_RESET"], function()
                             local m = getMatrix()
+                            if addon.ColorSources then addon.ColorSources.ClearUnder(opt.dbKey .. "/categories/" .. key) end
                             if m.categories and m.categories[key] then
                                 m.categories[key] = nil
                                 _G.OptionsData_SetDB(opt.dbKey, m)
@@ -1380,7 +1387,8 @@ function addon.DashboardAccordionBuild_Init(f, p)
                                 _G.OptionsData_SetDB(opt.dbKey, m)
                                 if not addon._colorPickerLive then notifyFn() end
                             end
-                            local sw = _G.OptionsWidgets_CreateMiniSwatch(card, cd.abbr, cd.def, getTbl, setKeyVal, notifyFn, cd.full)
+                            local sw = _G.OptionsWidgets_CreateMiniSwatch(card, cd.abbr, cd.def, getTbl, setKeyVal, notifyFn, cd.full,
+                                opt.dbKey .. "/categories/" .. key .. "/" .. cd.subKey)
                             local col = (i - 1) % 2
                             local row = math.floor((i - 1) / 2)
                             local xOfs = 10 + col * (SWATCH_W + SWATCH_GAP_X)
@@ -1534,6 +1542,7 @@ function addon.DashboardAccordionBuild_Init(f, p)
                     perCatHdr = _G.OptionsWidgets_CreateSectionHeader(cmfContainer, L["PER_CATEGORY"])
                     perCatHdr:SetPoint("TOPLEFT", cmfContainer, "TOPLEFT", 0, yOff)
                     resetAllBtn = _G.OptionsWidgets_CreateButton(cmfContainer, L["FOCUS_RESET_DEFAULTS"], function()
+                        if addon.ColorSources then addon.ColorSources.ClearUnder(opt.dbKey) end
                         _G.OptionsData_SetDB(opt.dbKey, nil)
                         _G.OptionsData_SetDB("questColors", nil)
                         _G.OptionsData_SetDB("sectionColors", nil)
@@ -1654,7 +1663,7 @@ function addon.DashboardAccordionBuild_Init(f, p)
                     for _, od in ipairs(otherDefs) do
                         local getTbl = function() return _G.OptionsData_GetDB(od.dbKey, nil) end
                         local setKeyVal = function(v) _G.OptionsData_SetDB(od.dbKey, v); if not addon._colorPickerLive then notifyFn() end end
-                        local row = _G.OptionsWidgets_CreateColorSwatchRow(cmfContainer, nil, od.label, od.def, getTbl, setKeyVal, notifyFn, od.disabled, od.hasAlpha)
+                        local row = _G.OptionsWidgets_CreateColorSwatchRow(cmfContainer, nil, od.label, od.def, getTbl, setKeyVal, notifyFn, od.disabled, od.hasAlpha, nil, od.dbKey)
                         row:ClearAllPoints()
                         row:SetPoint("TOPLEFT", cmfContainer, "TOPLEFT", CARD_PAD, yOff)
                         row:SetPoint("RIGHT", cmfContainer, "RIGHT", 0, 0)

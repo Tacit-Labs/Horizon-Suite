@@ -2548,7 +2548,8 @@ end
 -- Color swatch row: label + clickable swatch (for colorMatrix/colorGroup in options panel).
 -- defaultTbl: {r,g,b} or nil (nil => {0.5,0.5,0.5}). getTbl() returns current color or nil. setKeyVal({r,g,b}), notify() on change.
 -- disabledFn: optional function() return boolean end; when true, greys out and disables the swatch.
-function _G.OptionsWidgets_CreateColorSwatchRow(parent, anchor, labelText, defaultTbl, getTbl, setKeyVal, notify, disabledFn, hasAlpha, tooltip)
+-- sourceKey (optional): lets the picker offer Class / Resource colour (see ColorSources.lua).
+function _G.OptionsWidgets_CreateColorSwatchRow(parent, anchor, labelText, defaultTbl, getTbl, setKeyVal, notify, disabledFn, hasAlpha, tooltip, sourceKey)
     local row = CreateFrame("Frame", nil, parent)
     row:SetSize(280, 24)
     row:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -4)
@@ -2601,6 +2602,7 @@ function _G.OptionsWidgets_CreateColorSwatchRow(parent, anchor, labelText, defau
         addon.OpenColorPicker({
             r = r, g = g, b = b, a = a, hasAlpha = hasAlpha,
             default = { def[1], def[2], def[3], def[4] },
+            sourceKey = sourceKey,
             onChange = function(nr, ng, nb, na)
                 -- Live drag: setKeyVal self-skips the heavy notify while _colorPickerLive is set.
                 setKeyVal(hasAlpha and { nr, ng, nb, na } or { nr, ng, nb })
@@ -2640,7 +2642,8 @@ end
 
 -- Compact inline swatch for color matrix cards: swatch on left, label on right (cleaner layout).
 -- getTbl() returns {r,g,b} or nil; setKeyVal({r,g,b}) writes to DB.
-function _G.OptionsWidgets_CreateMiniSwatch(parent, labelText, defaultTbl, getTbl, setKeyVal, notify, tooltip)
+-- sourceKey (optional): lets the picker offer Class / Resource colour (see ColorSources.lua).
+function _G.OptionsWidgets_CreateMiniSwatch(parent, labelText, defaultTbl, getTbl, setKeyVal, notify, tooltip, sourceKey)
     local frame = CreateFrame("Frame", nil, parent)
     frame:SetSize(90, 24)
 
@@ -2681,6 +2684,7 @@ function _G.OptionsWidgets_CreateMiniSwatch(parent, labelText, defaultTbl, getTb
         addon.OpenColorPicker({
             r = r, g = g, b = b, hasAlpha = false,
             default = { def[1], def[2], def[3] },
+            sourceKey = sourceKey,
             onChange = function(nr, ng, nb)
                 -- Live drag: setKeyVal self-skips the heavy notify while _colorPickerLive is set.
                 setKeyVal({ nr, ng, nb })
@@ -2708,7 +2712,8 @@ end
 -- Simplified Color Swatch for Dashboard (no anchor required, uses get/set functions)
 -- disabledFn (optional): while it returns true the swatch fades and does not open the picker,
 -- e.g. when a module's class colour replaces this colour.
-function _G.OptionsWidgets_CreateColorSwatch(parent, labelText, description, get, set, hasAlpha, tooltip, liveThrottle, disabledFn)
+-- sourceKey (optional): lets the picker offer Class / Resource colour (see ColorSources.lua).
+function _G.OptionsWidgets_CreateColorSwatch(parent, labelText, description, get, set, hasAlpha, tooltip, liveThrottle, disabledFn, sourceKey)
     local row = CreateFrame("Frame", nil, parent)
     local searchText = (labelText or "") .. " " .. (description or "")
     row.searchText = searchText:lower()
@@ -2746,6 +2751,7 @@ function _G.OptionsWidgets_CreateColorSwatch(parent, labelText, description, get
             r = r, g = g, b = b, a = a, hasAlpha = hasAlpha,
             default = { r, g, b, a },
             liveThrottle = liveThrottle,
+            sourceKey = sourceKey,
             onChange = function(nr, ng, nb, na)
                 if hasAlpha then set(nr, ng, nb, na) else set(nr, ng, nb, 1) end
                 swatch:Refresh()

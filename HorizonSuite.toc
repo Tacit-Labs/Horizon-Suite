@@ -231,6 +231,7 @@ options/modules/OptionsFocusIntegrations.lua
 options/OptionsAssemble.lua
 options/OptionsPlatform.lua
 options/OptionsSearch.lua
+options/ColorSources.lua
 options/HorizonIconPicker.lua
 options/SettingsBridge.lua
 options/dashboard/DashboardConstants.lua
