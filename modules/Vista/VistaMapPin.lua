@@ -1,7 +1,7 @@
 --[[
     Horizon Suite - Vista - Ctrl-click map pin
     Hold Ctrl and left-click the minimap to place the game's map pin (user waypoint) at the
-    clicked point, as Ctrl-click does on the world map. Off by default (vistaCtrlClickPin).
+    clicked point, as Ctrl-click does on the world map. On by default (vistaCtrlClickPin).
 
     How the click becomes a map position:
       1. The cursor's offset from the minimap centre, in the minimap's own units. Vista keeps the
@@ -106,7 +106,9 @@ end
 
 local function Enabled()
     if not addon:IsModuleEnabled("vista") then return false end
-    return addon.GetDB and addon.GetDB("vistaCtrlClickPin", false) and true or false
+    local D = addon.VISTA_DEFAULTS
+    local default = not D or D.vistaCtrlClickPin ~= false
+    return addon.GetDB and addon.GetDB("vistaCtrlClickPin", default) and true or false
 end
 
 local function ViewRadius()

@@ -148,7 +148,7 @@ addon.VISTA_SKIP_FULL_LAYOUT_KEYS = {
 
 addon.VISTA_DEFAULTS = {
     vistaMapSize = 200, vistaMapIconScale = 100, vistaCircular = false, vistaLock = true, vistaAutoZoom = 5,
-    vistaCtrlClickPin = false,
+    vistaCtrlClickPin = true,
     vistaShowZoneText = true, vistaZoneDisplayMode = "zone",
     vistaShowCoordText = true, vistaCoordPrecision = 1,
     vistaShowTimeText = true, vistaTimeUseLocal = true, vistaTime24Hour = false,
