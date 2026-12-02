@@ -137,8 +137,13 @@ end
 function All.PrefixFor(conv, record)
     local View = Echo.View
     if not View or type(conv) ~= "table" or type(record) ~= "table" then return nil end
-    local name = Readable(View.DisplayName(conv))
     local kind = conv.kind
+    local name
+    if kind == "channel" and View.ChannelLabel then
+        name = Readable(View.ChannelLabel(conv))
+    else
+        name = Readable(View.DisplayName(conv))
+    end
     if kind == "whisper" or kind == "bnet" then
         if not name then return nil end
         if record.outgoing then return "[" .. L["ECHO_ALL_TO"]:format(name) .. "]" end
@@ -178,6 +183,31 @@ function All.LineFor(conv, record)
     line.sourceKey = record.convKey
     line.sourceRecord = record
     return line
+end
+
+local appliedChannelNames  -- echoChannelNames as the All lines were last prefixed with
+
+--- Re-prefix the All view's channel lines after echoChannelNames changes (Echo.ApplyOptions),
+-- so lines already there read like new ones. Lines from other chats are left as they are.
+-- @return boolean changed  whether any line was re-prefixed
+function All.ApplyChannelNames()
+    local mode = Echo.Setting("echoChannelNames")
+    if appliedChannelNames == nil or appliedChannelNames == mode then
+        appliedChannelNames = mode
+        return false
+    end
+    appliedChannelNames = mode
+    local all = Store.Get(All.KEY)
+    if not all or type(all.messages) ~= "table" then return false end
+    local changed = false
+    for _, line in ipairs(all.messages) do
+        local source = line.sourceKey and Store.Get(line.sourceKey)
+        if source and source.kind == "channel" and type(line.sourceRecord) == "table" then
+            line.prefix = Readable(All.PrefixFor(source, line.sourceRecord))
+            changed = true
+        end
+    end
+    return changed
 end
 
 local function Collecting()

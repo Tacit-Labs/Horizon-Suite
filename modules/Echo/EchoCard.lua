@@ -59,7 +59,7 @@ Card.LINE_HEIGHT = 14
 -- its bubble; measuring narrower means the drawn text never needs more lines than counted.
 Card.WRAP_SLACK = 2
 Card.TEXT_SIZE = 11  -- message text; echoCardTextSize
-Card.FEED_TIME_WIDTH = 40
+Card.FEED_TIME_WIDTH = 40  -- a feed line's time column; wider on a 12-hour clock (View.TimeWidth)
 Card.STAMP_GAP = 4  -- between a conversation bubble and its time beside it (echoShowTimestamps)
 Card.FEED_GAP = 2
 Card.PREFIX_SHARE = 0.4  -- an All line's prefix takes at most this share of the line
@@ -701,7 +701,8 @@ end
 -- lines. Returns its height.
 local function SizeFeedLine(b, msg, secret, pinned, text)
     local width = Card.WIDTH - Card.PAD * 2
-    local left = Card.FEED_TIME_WIDTH + (pinned and (Card.PIN_MARK + 3) or 0)
+    local timeWidth = Echo.View.TimeWidth(Card.FEED_TIME_WIDTH)
+    local left = timeWidth + (pinned and (Card.PIN_MARK + 3) or 0)
     left = left + PlacePrefix(b, msg, left, width - left - 4)
     -- A conversation bubble may have placed the time outside itself; a feed line keeps it
     -- in its own left column.
@@ -711,7 +712,7 @@ local function SizeFeedLine(b, msg, secret, pinned, text)
     b.time:Show()
     b.pin:ClearAllPoints()
     if pinned then
-        b.pin:SetPoint("TOPLEFT", b, "TOPLEFT", Card.FEED_TIME_WIDTH, -4)
+        b.pin:SetPoint("TOPLEFT", b, "TOPLEFT", timeWidth, -4)
         b.pin:Show()
     else
         b.pin:Hide()
