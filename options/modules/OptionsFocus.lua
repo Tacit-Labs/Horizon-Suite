@@ -866,6 +866,7 @@ local categories = {
             Toggle(L["FOCUS_SHOW_FLOATING_QUEST_ITEM"], L["FOCUS_QUICK_BUTTON_FOCUSED_QUEST_S_USABLE"], "showFloatingQuestItem", D.showFloatingQuestItem),
             { type = "toggle", name = L["LOCK_ITEM_POSITION"], desc = L["FOCUS_PREVENT_DRAGGING_FLOATING_QUEST_ITEM_BUTTON"], dbKey = "lockFloatingQuestItemPosition", id = "lockFloatingQuestItemPosition", parent = "showFloatingQuestItem", get = function() return getDB("lockFloatingQuestItemPosition", D.lockFloatingQuestItemPosition) end, set = function(v) setDB("lockFloatingQuestItemPosition", v); if addon._UpdateFloatingItemDragAnchor then addon._UpdateFloatingItemDragAnchor() end end },
             { type = "dropdown", name = L["ITEM_SOURCE"], desc = L["SUPER_TRACKED_FIRST_CURRENT_ZONE_FIRST"], dbKey = "floatingQuestItemMode", id = "floatingQuestItemMode", parent = "showFloatingQuestItem", options = { { L["FOCUS_SUPER_TRACKED_FIRST"], "superTracked" }, { L["FOCUS_CURRENT_ZONE_FIRST"], "currentZone" } }, get = function() return getDB("floatingQuestItemMode", D.floatingQuestItemMode) end, set = function(v) setDB("floatingQuestItemMode", v) end },
+            Toggle(L["FOCUS_FLOATING_QUEST_ITEM_ONLY_IN_ZONE"], L["FOCUS_FLOATING_QUEST_ITEM_ONLY_IN_ZONE_DESC"], "floatingQuestItemOnlyInZone", D.floatingQuestItemOnlyInZone, { id = "floatingQuestItemOnlyInZone", parent = "showFloatingQuestItem" }),
         },
     },
     {

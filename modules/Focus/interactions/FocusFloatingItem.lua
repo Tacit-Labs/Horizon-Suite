@@ -238,47 +238,21 @@ UpdateFloatingQuestItem = function(questsFlat)
     end
     local superTracked = (C_SuperTrack and C_SuperTrack.GetSuperTrackedQuestID) and C_SuperTrack.GetSuperTrackedQuestID() or 0
     local mode = addon.GetDB("floatingQuestItemMode", "superTracked") or "superTracked"
-    local playerZone = (addon.GetPlayerCurrentZoneName and addon.GetPlayerCurrentZoneName()) or nil
-
-    local function inCurrentZone(q)
-        return q.isNearby or (q.zoneName and playerZone and q.zoneName:lower() == playerZone:lower())
+    local onlyInZone = addon.GetDB("floatingQuestItemOnlyInZone", false) and true or false
+    local inInstance = IsInInstance and IsInInstance() or false
+    local ctx = {
+        playerZone = (addon.GetPlayerCurrentZoneName and addon.GetPlayerCurrentZoneName()) or nil,
+        inInstance = inInstance and true or false,
+        instanceName = (inInstance and GetInstanceInfo and GetInstanceInfo()) or nil,
+    }
+    local function inZone(q)
+        return addon.IsQuestInPlayerArea(q, ctx, onlyInZone)
     end
 
-    local chosenLink, chosenTex, chosenQuestID
-    if mode == "currentZone" then
-        -- Current zone mode: super-tracked in zone first, else first in-zone with item, else first with item
-        local superTrackedInZoneLink, superTrackedInZoneTex, superTrackedInZoneQID
-        local firstInZoneLink, firstInZoneTex, firstInZoneQID
-        local firstAnyLink, firstAnyTex, firstAnyQID
-        for _, q in ipairs(questsFlat or {}) do
-            if q.questID and q.itemLink and q.itemTexture then
-                local inZone = inCurrentZone(q)
-                if q.questID == superTracked and inZone then
-                    superTrackedInZoneLink, superTrackedInZoneTex, superTrackedInZoneQID = q.itemLink, q.itemTexture, q.questID
-                end
-                if not firstInZoneLink and inZone then
-                    firstInZoneLink, firstInZoneTex, firstInZoneQID = q.itemLink, q.itemTexture, q.questID
-                end
-                if not firstAnyLink then
-                    firstAnyLink, firstAnyTex, firstAnyQID = q.itemLink, q.itemTexture, q.questID
-                end
-            end
-        end
-        chosenLink = superTrackedInZoneLink or firstInZoneLink or firstAnyLink
-        chosenTex = superTrackedInZoneTex or firstInZoneTex or firstAnyTex
-        chosenQuestID = superTrackedInZoneQID or firstInZoneQID or firstAnyQID
-    else
-        -- Super-tracked mode: super-tracked first, else first with item
-        for _, q in ipairs(questsFlat or {}) do
-            if q.questID and q.itemLink and q.itemTexture then
-                if q.questID == superTracked then
-                    chosenLink, chosenTex, chosenQuestID = q.itemLink, q.itemTexture, q.questID
-                    break
-                end
-                if not chosenLink then chosenLink, chosenTex, chosenQuestID = q.itemLink, q.itemTexture, q.questID end
-            end
-        end
-    end
+    local chosen = addon.ChooseFloatingQuestItem(questsFlat, superTracked, mode, onlyInZone, inZone)
+    local chosenLink = chosen and chosen.itemLink
+    local chosenTex = chosen and chosen.itemTexture
+    local chosenQuestID = chosen and chosen.questID
     if chosenLink and chosenTex then
         floatingQuestItemBtn.icon:SetTexture(chosenTex)
         floatingQuestItemBtn._itemLink = chosenLink
