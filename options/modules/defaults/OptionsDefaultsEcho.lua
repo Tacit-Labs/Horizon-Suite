@@ -70,8 +70,13 @@ addon.ECHO_DEFAULTS = {
     -- How every Echo time reads (EchoView.lua FeedTime/PinTime): "24h" ("21:04") or
     -- "12h" ("9:04 pm").
     echoClock              = "24h",
+    -- How a channel names itself before its lines in the All view: "full", "short"
+    -- (initials, e.g. LFG) or "hide" (EchoView.lua View.ChannelLabel).
+    echoChannelNames       = "full",
     -- Seconds untouched before the card closes itself (EchoCard.lua); 0 keeps it open.
     echoCardIdleClose      = 30,
+    -- Close the card when combat starts (EchoModule.lua); the combat log's card stays either way.
+    echoCardCloseInCombat  = true,
     -- Chat groups (modules/Echo/EchoGroups.lua). A blank name leaves the group unused;
     -- echoGroupOf maps a member id to its group index. Read through Echo.Setting; never
     -- mutate these tables in place.

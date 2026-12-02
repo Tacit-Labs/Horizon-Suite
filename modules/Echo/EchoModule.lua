@@ -51,8 +51,10 @@ end
 local function OnLifecycleEvent(_, event)
     if event == "PLAYER_REGEN_DISABLED" then
         Echo.Stack.Hide()
-        -- The combat log stays open through combat: that is when it is read.
-        if not (Echo.Card.IsShown() and Echo.Card.ShownKey() == Echo.CombatLog.KEY) then
+        -- The combat log stays open through combat: that is when it is read. Any other
+        -- card closes unless echoCardCloseInCombat is off.
+        local combatLogShown = Echo.Card.IsShown() and Echo.Card.ShownKey() == Echo.CombatLog.KEY
+        if not combatLogShown and Echo.Setting("echoCardCloseInCombat") ~= false then
             Echo.Card.Hide()
         end
         if Echo.Setting("echoHoldToastsInCombat") then Echo.Tiles.Hold(true) end

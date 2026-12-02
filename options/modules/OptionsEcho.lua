@@ -384,8 +384,16 @@ local tail = {
       options = { { L["ECHO_CLOCK_24H"], "24h" }, { L["ECHO_CLOCK_12H"], "12h" } }, preserveOrder = true,
       get = function() return getDB("echoClock", D.echoClock) end,
       set = function(v) setDB("echoClock", v) end },
+    { type = "dropdown", name = L["ECHO_CHANNEL_NAMES"], desc = L["ECHO_CHANNEL_NAMES_DESC"], dbKey = "echoChannelNames",
+      options = {
+          { L["ECHO_CHANNEL_NAMES_FULL"], "full" }, { L["ECHO_CHANNEL_NAMES_SHORT"], "short" },
+          { L["ECHO_CHANNEL_NAMES_HIDE"], "hide" },
+      }, preserveOrder = true,
+      get = function() return getDB("echoChannelNames", D.echoChannelNames) end,
+      set = function(v) setDB("echoChannelNames", v) end },
     Toggle(L["ECHO_ANIMATE_CARD"], L["ECHO_ANIMATE_CARD_DESC"], "echoAnimateCard", D.echoAnimateCard),
     IntSlider("echoCardIdleClose", L["ECHO_CARD_IDLE_CLOSE"], L["ECHO_CARD_IDLE_CLOSE_DESC"], 5),
+    Toggle(L["ECHO_CARD_CLOSE_IN_COMBAT"], L["ECHO_CARD_CLOSE_IN_COMBAT_DESC"], "echoCardCloseInCombat", D.echoCardCloseInCombat),
 }
 for _, opt in ipairs(tail) do options[#options + 1] = opt end
 
