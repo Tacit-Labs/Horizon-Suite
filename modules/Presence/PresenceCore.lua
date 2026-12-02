@@ -366,14 +366,14 @@ end
 
 local function getPresenceTitleFontOutline()
     local raw = addon.GetDB and addon.GetDB("presenceTitleFontOutline", "OUTLINE")
-    if raw == nil then return "OUTLINE" end
-    return raw
+    if raw == nil then raw = "OUTLINE" end
+    return addon.ResolveTextFlags(raw)
 end
 
 local function getPresenceSubtitleFontOutline()
     local raw = addon.GetDB and addon.GetDB("presenceSubtitleFontOutline", "OUTLINE")
-    if raw == nil then return "OUTLINE" end
-    return raw
+    if raw == nil then raw = "OUTLINE" end
+    return addon.ResolveTextFlags(raw)
 end
 
 local function getPresenceDiscoveryFontPath()
@@ -386,8 +386,8 @@ end
 
 local function getPresenceDiscoveryFontOutline()
     local raw = addon.GetDB and addon.GetDB("presenceDiscoveryFontOutline", "OUTLINE")
-    if raw == nil then return "OUTLINE" end
-    return raw
+    if raw == nil then raw = "OUTLINE" end
+    return addon.ResolveTextFlags(raw)
 end
 
 local function getPresenceDiscoverySize()
@@ -410,7 +410,7 @@ local function LockDirectFont(fontString, getFont)
         local _, curSize, curFlags = self:GetFont()
         busyObj = true
         self:SetFontObject(nil)
-        self:SetFont(path, size or curSize or 12, flags or curFlags or "OUTLINE")
+        self:SetFont(path, size or curSize or 12, flags or addon.ResolveTextFlags(curFlags or "OUTLINE"))
         busyObj = false
     end)
 
@@ -419,7 +419,7 @@ local function LockDirectFont(fontString, getFont)
         local targetPath, targetSize, targetFlags = getFont()
         if not targetPath or path == targetPath then return end
         busyFont = true
-        self:SetFont(targetPath, targetSize or size, targetFlags or flags or "OUTLINE")
+        self:SetFont(targetPath, targetSize or size, targetFlags or addon.ResolveTextFlags(flags or "OUTLINE"))
         busyFont = false
     end)
 end
@@ -548,7 +548,9 @@ end
 
 local function CreateLayer(parent)
     local L = {}
-    local shadowA = (addon.SHADOW_A ~= nil) and addon.SHADOW_A or 0.8
+    -- Kept on the layer so the global outlines and shadows switch can hide and restore it.
+    L.shadowA = (addon.SHADOW_A ~= nil) and addon.SHADOW_A or 0.8
+    local shadowA = addon.ResolveShadowAlpha(L.shadowA)
     -- Respect Typography shadow settings when available; fall back to addon globals
     local shadowX = (addon.GetDB and tonumber(addon.GetDB("shadowOffsetX", 2))) or addon.SHADOW_OX or 2
     local shadowY = (addon.GetDB and tonumber(addon.GetDB("shadowOffsetY", -2))) or addon.SHADOW_OY or -2
@@ -806,6 +808,9 @@ local function ApplyToastContentToLayer(layer, typeName, title, subtitle, opts, 
     SetSafeFont(layer.titleShadow, getPresenceTitleFontPath(), mainSz, getPresenceTitleFontOutline())
     SetSafeFont(layer.subText, getPresenceSubtitleFontPath(), subSz, getPresenceSubtitleFontOutline())
     SetSafeFont(layer.subShadow, getPresenceSubtitleFontPath(), subSz, getPresenceSubtitleFontOutline())
+    local shadowA = addon.ResolveShadowAlpha(layer.shadowA)
+    layer.titleShadow:SetTextColor(0, 0, 0, shadowA)
+    layer.subShadow:SetTextColor(0, 0, 0, shadowA)
 
     layer.titleText:SetTextColor(c[1], c[2], c[3], 1)
     layer.subText:SetTextColor(sc[1], sc[2], sc[3], 1)
@@ -879,7 +884,7 @@ local function ApplyToastContentToLayer(layer, typeName, title, subtitle, opts, 
         layer.discoveryShadow:SetText(L["PRESENCE_DISCOVERED"])
         local dc = getDiscoveryColor()
         layer.discoveryText:SetTextColor(dc[1], dc[2], dc[3], 1)
-        layer.discoveryShadow:SetTextColor(0, 0, 0, (addon.SHADOW_A ~= nil) and addon.SHADOW_A or 0.8)
+        layer.discoveryShadow:SetTextColor(0, 0, 0, addon.ResolveShadowAlpha((addon.SHADOW_A ~= nil) and addon.SHADOW_A or 0.8))
         if not forPreview then addon.Presence.pendingDiscovery = nil end
     end
 
@@ -1505,6 +1510,13 @@ local function ApplyPresenceOptions()
         fix(layer.subShadow,       getPresenceSubtitleFontPath,  getPresenceSubtitleFontOutline)
         fix(layer.discoveryText,   getPresenceDiscoveryFontPath, getPresenceDiscoveryFontOutline, getPresenceDiscoverySize)
         fix(layer.discoveryShadow, getPresenceDiscoveryFontPath, getPresenceDiscoveryFontOutline, getPresenceDiscoverySize)
+        -- Shadow copies: hidden by the global outlines and shadows switch, restored without it.
+        local shadowA = addon.ResolveShadowAlpha(layer.shadowA)
+        if layer.titleShadow then layer.titleShadow:SetTextColor(0, 0, 0, shadowA) end
+        if layer.subShadow then layer.subShadow:SetTextColor(0, 0, 0, shadowA) end
+        if layer.discoveryShadow then
+            layer.discoveryShadow:SetTextColor(0, 0, 0, addon.ResolveShadowAlpha((addon.SHADOW_A ~= nil) and addon.SHADOW_A or 0.8))
+        end
     end
     reapplyLayerFonts(curLayer)
     reapplyLayerFonts(oldLayer)
@@ -2148,7 +2160,7 @@ local function ensurePreviewPopout()
     headerBg:SetColorTexture(0.08, 0.08, 0.11, 1)
 
     local title = header:CreateFontString(nil, "OVERLAY")
-    title:SetFont("Fonts\\FRIZQT__.TTF", 12, "OUTLINE")
+    title:SetFont("Fonts\\FRIZQT__.TTF", 12, addon.ResolveTextFlags("OUTLINE"))
     title:SetTextColor(1, 1, 1, 1)
     title:SetText(L["PRESENCE_DETACHED_PREVIEW"])
     title:SetPoint("LEFT", header, "LEFT", 12, 0)
