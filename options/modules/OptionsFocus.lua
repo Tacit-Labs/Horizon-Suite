@@ -689,6 +689,9 @@ local categories = {
             Toggle(L["FOCUS_BLACKLIST_UNTRACKED"], L["PERMANENTLY_HIDE_UNTRACKED_QUESTS"], "permanentlySuppressUntracked", D.permanentlySuppressUntracked, { tooltip = L["TAKES_PRIORITY_SUPPRESS_UNTIL_RELOAD_ACCEPTING"] }),
             Section(L["NAME_TOMTOM"], { page = "general", card = "tomtom" }),
             Toggle(L["FOCUS_TOMTOM_QUEST_WAYPOINT"], L["FOCUS_TOMTOM_QUEST_WAYPOINT_TIP"], "tomtomQuestWaypoint", D.tomtomQuestWaypoint, { tooltip = L["FOCUS_REQUIRES_TOMTOM_POINTS_ARROW_NEXT_QUEST"] }),
+            -- Next to Quest waypoint so every TomTom arrow setting is in one card. Greyed while
+            -- Auto-focus closest (Sorting & Filtering, Grouping) is off, since it only acts on its switches.
+            { type = "toggle", name = L["FOCUS_PROXIMITY_TOMTOM"], desc = L["FOCUS_PROXIMITY_TOMTOM_DESC"], tooltip = L["FOCUS_PROXIMITY_TOMTOM_TIP"], dbKey = "proximityAutoTomTom", isNew = "6.17.0", get = function() return getDB("proximityAutoTomTom", D.proximityAutoTomTom) end, set = function(v) setDB("proximityAutoTomTom", v) end, disabled = function() return not getDB("proximityAutoSuperTrack", D.proximityAutoSuperTrack) end, id = "proximityAutoTomTom" },
             Toggle(L["FOCUS_TOMTOM_RARE_WAYPOINT"], L["FOCUS_TOMTOM_WAYPOINT_RARE_CLICK"], "tomtomRareWaypoint", D.tomtomRareWaypoint, { tooltip = L["FOCUS_REQUIRES_TOMTOM_POINTS_ARROW_RARE"] }),
         },
     },
