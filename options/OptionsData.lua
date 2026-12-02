@@ -98,6 +98,13 @@ function OptionsData_SetDB(key, value)
             C_Timer.After(0, function() if addon.Vista and addon.Vista.ApplyOptions then addon.Vista.ApplyOptions(k) end end)
         end
     end
+    -- Augment's alerts, loot rolls and flight banner keep their own fonts outside ApplyScale.
+    if key == "removeTextOutlinesShadows" and addon.Augment then
+        local Y = addon.Augment
+        if Y.Alerts and Y.Alerts.ApplyScale then Y.Alerts.ApplyScale() end
+        if Y.Roll and Y.Roll.ApplyScale then Y.Roll.ApplyScale() end
+        if Y.Flight and Y.Flight.ApplyOptions then Y.Flight.ApplyOptions() end
+    end
     if addon.MPLUS_TYPOGRAPHY_KEYS and addon.MPLUS_TYPOGRAPHY_KEYS[key] and addon.ApplyMplusTypography then
         addon.ApplyMplusTypography()
     end

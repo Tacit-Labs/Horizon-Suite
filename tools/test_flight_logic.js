@@ -142,6 +142,13 @@ check('overrun is due', evalStr('select(2, F.Progress({ total = 100 }, 120))'), 
 check('no total counts up', evalStr('select(2, F.Progress({}, 12))'), 'elapsed');
 check('no total reports elapsed', evalStr('select(3, F.Progress({}, 12))'), '12');
 
+console.log('outlines');
+check('outline flag by default', evalStr('F.GetFontFlags()'), 'OUTLINE');
+run('HorizonSuite.ResolveTextFlags = function(f) return "" end', 'global switch on');
+check('global outlines and shadows switch drops the outline', evalStr('F.GetFontFlags()'), '');
+run('HorizonSuite.ResolveTextFlags = nil', 'global switch off');
+check('outline back without the switch helper', evalStr('F.GetFontFlags()'), 'OUTLINE');
+
 if (failures) {
   console.log(`\n${failures} check(s) failed`);
   process.exit(1);

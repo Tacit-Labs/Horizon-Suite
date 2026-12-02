@@ -35,7 +35,8 @@ end
 local function GetFontFlags()
     if not addon.GetDB then return "OUTLINE" end
     local D = addon.AUGMENT_DEFAULTS
-    return addon.GetDB("augmentTextOutlineType", D and D.augmentTextOutlineType or "OUTLINE") or "OUTLINE"
+    local flags = addon.GetDB("augmentTextOutlineType", D and D.augmentTextOutlineType or "OUTLINE") or "OUTLINE"
+    return addon.ResolveTextFlags and addon.ResolveTextFlags(flags) or flags
 end
 
 local function GetToastFont()
@@ -61,7 +62,7 @@ local function LockDirectFont(fontString, getFont)
         if not path then return end
         busy = true
         self:SetFontObject(nil)
-        self:SetFont(path, size, flags or "OUTLINE")
+        self:SetFont(path, size, flags or GetFontFlags())
         busy = false
     end)
 
@@ -70,7 +71,7 @@ local function LockDirectFont(fontString, getFont)
         local targetPath, targetSize, targetFlags = getFont()
         if not targetPath or path == targetPath then return end
         busy = true
-        self:SetFont(targetPath, targetSize or size, targetFlags or flags or "OUTLINE")
+        self:SetFont(targetPath, targetSize or size, targetFlags or flags or GetFontFlags())
         busy = false
     end)
 end
@@ -80,6 +81,9 @@ end
 -- without touching individual FontStrings — and survives same-tick overrides from other addons
 -- that hook SetFont on specific FontStrings.
 local AugmentFontObj
+
+-- Alpha of the black copy drawn behind each toast's text.
+local TOAST_SHADOW_A = 0.7
 
 local function UpdateAugmentFontObject()
     if not AugmentFontObj then return end
@@ -296,7 +300,7 @@ local function CreateToastEntry(parent)
 
     local shadow = f:CreateFontString(nil, "BORDER")
     shadow:SetFontObject(AugmentFontObj)
-    shadow:SetTextColor(0, 0, 0, 0.7)
+    shadow:SetTextColor(0, 0, 0, addon.ResolveShadowAlpha(TOAST_SHADOW_A))
     shadow:SetWordWrap(false)
 
     local text = f:CreateFontString(nil, "OVERLAY")
@@ -455,13 +459,13 @@ function Augment.InitFrames()
     anchorFrame:Hide()
 
     anchorLabel = anchorFrame:CreateFontString(nil, "OVERLAY")
-    anchorLabel:SetFont(Augment.GetFontPath(), S(12), "OUTLINE")
+    anchorLabel:SetFont(Augment.GetFontPath(), S(12), addon.ResolveTextFlags("OUTLINE"))
     anchorLabel:SetPoint("CENTER", anchorFrame, "CENTER", 0, 6)
     anchorLabel:SetTextColor(0.50, 0.70, 1.0, 1)
     anchorLabel:SetText("LOOT TOAST ANCHOR")
 
     anchorHint = anchorFrame:CreateFontString(nil, "OVERLAY")
-    anchorHint:SetFont(Augment.GetFontPath(), S(10), "OUTLINE")
+    anchorHint:SetFont(Augment.GetFontPath(), S(10), addon.ResolveTextFlags("OUTLINE"))
     anchorHint:SetPoint("CENTER", anchorFrame, "CENTER", 0, -8)
     anchorHint:SetTextColor(0.60, 0.60, 0.60, 1)
     anchorHint:SetText("Drag · Shift-click preview · Right-click to confirm")
@@ -1295,7 +1299,11 @@ function Augment.ApplyScale()
             -- Explicit per-FontString SetFont overrides any direct-set override a
             -- third-party addon may have applied on top of our FontObject.
             -- Layout after SetFont so justify/anchors are not clobbered.
-            if e.shadow then e.shadow:SetFont(fontPath, fontSize, fontFlags) end
+            if e.shadow then
+                e.shadow:SetFont(fontPath, fontSize, fontFlags)
+                -- Hidden by the global outlines and shadows switch.
+                e.shadow:SetTextColor(0, 0, 0, addon.ResolveShadowAlpha(TOAST_SHADOW_A))
+            end
             if e.text then e.text:SetFont(fontPath, fontSize, fontFlags) end
             if e.info then e.info:SetFont(GetInfoFont()) end
             -- Chrome first (icon/text anchors, style backdrop); a stack-fan re-run
@@ -1313,9 +1321,9 @@ function Augment.ApplyScale()
             end
         end
     end
-    if editTitle   then editTitle:SetFont(fontPath, S(14), "OUTLINE") end
-    if editHint    then editHint:SetFont(fontPath,  S(10), "OUTLINE") end
+    if editTitle   then editTitle:SetFont(fontPath, S(14), addon.ResolveTextFlags("OUTLINE")) end
+    if editHint    then editHint:SetFont(fontPath,  S(10), addon.ResolveTextFlags("OUTLINE")) end
     if anchorFrame then anchorFrame:SetWidth(S(Augment.TOTAL_WIDTH)) end
-    if anchorLabel then anchorLabel:SetFont(fontPath, S(12), "OUTLINE") end
-    if anchorHint  then anchorHint:SetFont(fontPath,  S(10), "OUTLINE") end
+    if anchorLabel then anchorLabel:SetFont(fontPath, S(12), addon.ResolveTextFlags("OUTLINE")) end
+    if anchorHint  then anchorHint:SetFont(fontPath,  S(10), addon.ResolveTextFlags("OUTLINE")) end
 end
