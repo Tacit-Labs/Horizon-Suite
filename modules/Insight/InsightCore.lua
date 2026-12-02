@@ -177,8 +177,68 @@ local function UnitHasData(u)
     return hasName
 end
 
+-- ============================================================================
+-- UNIT TOOLTIP FADE-OUT
+-- When the mouse leaves a world unit the client hides GameTooltip itself, in
+-- the same frame, before Insight can do anything. So the fade can't be on
+-- GameTooltip: at OnHide, InsightTooltipFader.lua copies the tooltip as it
+-- looked and fades the copy over insightFadeOutDuration seconds (0 = no fade,
+-- as before the setting existed). The copy goes as soon as any tooltip shows
+-- again, e.g. the mouse lands back on the unit. GameTooltip itself is only
+-- read, never changed (see the taint note above ApplyTRP3Integration).
+-- ============================================================================
+
+local unitTooltipFader
+
+local function ReadFadeOutDuration()
+    local v = tonumber(addon.GetDB and addon.GetDB("insightFadeOutDuration", Insight.FADE_OUT_DUR_DEFAULT))
+    if not v or v <= 0 then return 0 end
+    return v
+end
+
+local function StopUnitTooltipFade()
+    if unitTooltipFader then unitTooltipFader:Stop() end
+end
+
+-- GameTooltip is showing: drop any fading copy, and note the time so a tooltip
+-- shown and hidden in one frame (never drawn) gets no copy.
+local function UnitTooltipShown()
+    if unitTooltipFader then unitTooltipFader:Shown() end
+end
+
+--- GameTooltip just hid while showing a unit: fade a copy of it out when the
+-- setting is on and the mouse has left the unit.
+local function FadeOutHiddenUnitTooltip(tooltip)
+    if not tooltip._insightUnitTooltip then return end
+    if not Insight.IsInsightEnabled() then return end
+    if addon.GetDB("insightHideTooltipsInCombat", false) and InCombatLockdown() then return end
+    if SafeUnitExistsKnown("mouseover") == true then return end
+    local duration = ReadFadeOutDuration()
+    if duration <= 0 then return end
+    if not unitTooltipFader then return end
+    local ok, err = pcall(unitTooltipFader.Start, unitTooltipFader, duration)
+    if not ok then
+        addon.Log.debug("insight", "fade-out copy failed: " .. tostring(err))
+    end
+end
+
+--- Dismiss the unit tooltip once the mouse has left its unit. The OnHide hook
+-- below fades a copy when insightFadeOutDuration is above 0.
+function Insight.DismissUnitTooltip()
+    GameTooltip:Hide()
+end
+
 local function HookGameTooltipLifecycle()
+    if Insight.CreateTooltipFader and not unitTooltipFader then
+        unitTooltipFader = Insight.CreateTooltipFader(GameTooltip, UIParent)
+    end
+    -- Where the unit tooltip is drawn, each frame: the game can resize it in
+    -- its own OnHide, before ours, so the fading copy goes where it last was.
+    GameTooltip:HookScript("OnUpdate", function(self)
+        if unitTooltipFader and self._insightUnitTooltip then unitTooltipFader:Note() end
+    end)
     GameTooltip:HookScript("OnShow", function(self)
+        UnitTooltipShown()
         self._insightPlainShown = true
         -- Reset per-show so re-hover of same unit always reprocesses.
         self._insightUnitTooltipInstance = nil
@@ -201,6 +261,8 @@ local function HookGameTooltipLifecycle()
         end
     end)
     GameTooltip:HookScript("OnHide", function(self)
+        -- Before the fields below are cleared: it needs _insightUnitTooltip.
+        FadeOutHiddenUnitTooltip(self)
         self._insightPlainShown = false
         self._insightUnitTooltipInstance = nil
         self._insightItemQuality = nil
@@ -219,6 +281,7 @@ local function HookGameTooltipLifecycle()
     -- the previous unit's width. SetFont fast-paths via cachedPath, so the
     -- repeat styling pass is cheap.
     hooksecurefunc(GameTooltip, "SetUnit", function(self)
+        StopUnitTooltipFade()
         self._insightUnitTooltipInstance = nil
         self._insightStyled = nil
     end)
@@ -1144,7 +1207,7 @@ eventFrame:SetScript("OnEvent", function(self, event, guid)
                     local ok, u = pcall(GameTooltip.GetUnit, GameTooltip)
                     if ok and UnitHasData(u) then return end
                 end
-                GameTooltip:Hide()
+                Insight.DismissUnitTooltip()
             end)
         end
         return
@@ -1171,7 +1234,7 @@ eventFrame:SetScript("OnEvent", function(self, event, guid)
                     if not TooltipPlainShown(GameTooltip) then return end
                     if not GameTooltip._insightUnitTooltip then return end
                     if SafeUnitExistsKnown("mouseover") == true then return end
-                    GameTooltip:Hide()
+                    Insight.DismissUnitTooltip()
                 end)
             end
         end
@@ -1214,7 +1277,7 @@ pollFrame:SetScript("OnUpdate", function(_, elapsed)
         local ok, u = pcall(GameTooltip.GetUnit, GameTooltip)
         if ok and UnitHasData(u) then return end
     end
-    GameTooltip:Hide()
+    Insight.DismissUnitTooltip()
 end)
 
 -- ============================================================================
