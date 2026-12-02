@@ -158,6 +158,7 @@ addon.FOCUS_DEFAULTS = {
     activeQuestHighlight      = "bar-gutter",
     focusHighlightProgress    = true,
     showQuestItemButtons      = false,
+    questItemButtonSide       = "right",
     showGroupFinderButton     = true,
     focusShowTooltipOnHover   = false,
     focusShowWoWheadLink      = true,

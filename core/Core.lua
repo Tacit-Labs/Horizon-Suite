@@ -541,7 +541,8 @@ end
 
 function addon.GetContentLeftOffset()
     -- Left gutter contains (optional) quest-type icon column.
-    -- Quest item buttons live in the RIGHT gutter (shared with the LFG button).
+    -- Quest item buttons live in the RIGHT gutter (shared with the LFG button) by default;
+    -- with questItemButtonSide = "left" the renderer shifts the title past them instead.
     local showQuestIcons = addon.GetDB("showQuestTypeIcons", true)
     local iconWidth = addon.GetEffectiveQuestIconSize() + (addon.QUEST_TYPE_ICON_GAP or 4)
     local base = addon.PADDING + (showQuestIcons and iconWidth or 0)
