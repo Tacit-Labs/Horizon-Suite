@@ -92,6 +92,8 @@ local categories = {
               dbKey = "vistaAutoZoom", min = LIM.vistaAutoZoom.min, max = LIM.vistaAutoZoom.max,
               get = function() return getSlider("vistaAutoZoom") end,
               set = function(v) setDB("vistaAutoZoom", clamp(v, "vistaAutoZoom")) end },
+            Section(L["VISTA_MAP_PIN"], { page = "general", card = "behaviour" }),
+            Toggle(L["VISTA_CTRL_CLICK_PIN"], L["VISTA_CTRL_CLICK_PIN_DESC"], "vistaCtrlClickPin", D.vistaCtrlClickPin),
         },
     },
     {

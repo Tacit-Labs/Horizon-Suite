@@ -2131,6 +2131,10 @@ L["VISTA_RESET_OVERLAY_POSITIONS_DESC"]                       = "Resets text, bu
 L["VISTA_AUTO_ZOOM"]                                          = "Auto zoom"
 L["VISTA_AUTO_ZOOM_DELAY"]                                    = "Auto zoom-out delay"
 L["VISTA_SECONDS_AFTER_ZOOMING_BEFORE_AUTO_ZOOM"]             = "Seconds before zooming back out. 0 turns it off."
+L["VISTA_MAP_PIN"]                                           = "Map pin"
+L["VISTA_CTRL_CLICK_PIN"]                                      = "Ctrl-click to place map pin"
+L["VISTA_CTRL_CLICK_PIN_DESC"]                                 = "Hold Ctrl and click the minimap to drop a map pin there, as on the world map. The pin is tracked, so its arrow points the way. Ctrl-click again to move it."
+L["VISTA_MAP_PIN_CANNOT_PLACE"]                                = "A map pin can't be placed there."
 
 -- =====================================================================
 -- OptionsData.lua Vista — Typography

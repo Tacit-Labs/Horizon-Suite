@@ -5171,6 +5171,9 @@ function Vista.Init()
 
     decor:SetScript("OnUpdate", OnHoverUpdate)
 
+    -- Ctrl-click the minimap to place a map pin (VistaMapPin.lua; off unless vistaCtrlClickPin).
+    if Vista.SetupMinimapPin then Vista.SetupMinimapPin() end
+
     -- Re-apply options one frame after init so profile/scale are fully ready
     if C_Timer and C_Timer.After and Vista.ApplyOptions then
         C_Timer.After(0, Vista.ApplyOptions)
