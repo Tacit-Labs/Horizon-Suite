@@ -325,6 +325,7 @@ addon.FOCUS_DEFAULTS = {
     showFloatingQuestItem     = false,
     lockFloatingQuestItemPosition = false,
     floatingQuestItemMode     = "superTracked",
+    floatingQuestItemOnlyInZone = false,
 }
 
 addon.FOCUS_LIMITS = {

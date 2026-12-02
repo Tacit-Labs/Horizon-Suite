@@ -95,6 +95,7 @@ modules/Focus/rendering/FocusSectionHeaders.lua
 modules/Focus/layout/FocusAnimation.lua
 modules/Focus/layout/FocusLayout.lua
 modules/Focus/layout/FocusCollapse.lua
+modules/Focus/interactions/FocusFloatingItemLogic.lua
 modules/Focus/interactions/FocusFloatingItem.lua
 modules/Focus/interactions/FocusInteractions.lua
 modules/Focus/integration/FocusBlizzard.lua
