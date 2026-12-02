@@ -76,7 +76,7 @@ function OptionsData_SetDB(key, value)
         addon.focus.nearbyQuestAugment = nil
         addon.focus.nearbyTaskQuestAugment = nil
     end
-    if (key == "fontPath" or key == "titleFontPath" or key == "zoneFontPath" or key == "objectiveFontPath" or key == "sectionFontPath" or key == "progressBarFontPath" or key == "timerFontPath" or key == "optionsFontPath" or key == "presenceTitleFontPath" or key == "presenceSubtitleFontPath" or key == "presenceDiscoveryFontPath" or key == "insightFontPath" or key == "useGlobalFont" or key == "globalOverrideFontPath") and updateOptionsPanelFontsRef then
+    if (key == "fontPath" or key == "titleFontPath" or key == "zoneFontPath" or key == "objectiveFontPath" or key == "sectionFontPath" or key == "progressBarFontPath" or key == "timerFontPath" or key == "optionsFontPath" or key == "presenceTitleFontPath" or key == "presenceSubtitleFontPath" or key == "presenceDiscoveryFontPath" or key == "insightFontPath" or key == "useGlobalFont" or key == "globalOverrideFontPath" or key == "removeTextOutlinesShadows") and updateOptionsPanelFontsRef then
         updateOptionsPanelFontsRef()
     end
     if TYPOGRAPHY_KEYS[key] and addon.UpdateFontObjectsFromDB then
@@ -86,7 +86,8 @@ function OptionsData_SetDB(key, value)
     -- the override is active, push the new font through every module immediately.
     -- (useGlobalFont is in TYPOGRAPHY_KEYS so UpdateFontObjectsFromDB already ran;
     --  this block handles the per-module apply functions that sit outside that path.)
-    if key == "useGlobalFont" or (key == "globalOverrideFontPath" and addon.GetDB and addon.GetDB("useGlobalFont", false)) then
+    -- removeTextOutlinesShadows takes the same route: every module re-applies its fonts.
+    if key == "useGlobalFont" or key == "removeTextOutlinesShadows" or (key == "globalOverrideFontPath" and addon.GetDB and addon.GetDB("useGlobalFont", false)) then
         if addon.Augment and addon.Augment.ApplyScale then addon.Augment.ApplyScale() end
         if addon.Presence and addon.Presence.ApplyPresenceOptions then addon.Presence.ApplyPresenceOptions() end
         if addon.Insight and addon.Insight.ApplyInsightOptions then addon.Insight.ApplyInsightOptions() end
