@@ -266,6 +266,8 @@ L["DASH_INT_RONDOMEDIA_WHAT"]                                 = "Class icons in 
 
 L["DASH_INT_WQT_DESC"]                                        = "World Quest Tracker is a popular world-quest filtering addon."
 L["DASH_INT_WQT_WHAT"]                                        = "Focus hides its tracker while WQT is open to keep the screen clean."
+L["DASH_INT_SPOKEN_DESC"]                                     = "Spoken voices quest dialogue, places and books."
+L["DASH_INT_SPOKEN_WHAT"]                                     = "Read aloud in a Focus quest's right-click menu plays that quest's voice-over."
 
 L["DASH_INT_LSM_DESC"]                                        = "LibSharedMedia is a shared font and texture registry used across many addons."
 L["DASH_INT_LSM_WHAT"]                                        = "Adds extra font and statusbar texture options to Horizon Suite when installed."
@@ -2948,6 +2950,13 @@ L["FOCUS_INTEGRATION_SILVERDRAGON_SHOW_LOOT"]                 = "Loot containers
 L["FOCUS_INTEGRATION_SILVERDRAGON_SHOW_LOOT_DESC"]            = "Alerts for chests and rare loot objects."
 L["FOCUS_INTEGRATION_SILVERDRAGON_TEST_BTN"]                  = "Test alert"
 L["FOCUS_INTEGRATION_SILVERDRAGON_TEST_BTN_DESC"]             = "Fires a sample SilverDragon rare alert."
+L["FOCUS_INTEGRATION_SPOKEN"]                                 = "Spoken"
+L["FOCUS_INTEGRATION_SPOKEN_DESC"]                            = "Spoken voice-over settings for the tracker."
+L["FOCUS_INTEGRATION_SPOKEN_COMPANION"]                       = "Works with the Spoken voice-over addon."
+L["FOCUS_INTEGRATION_SPOKEN_QUEST_MENU"]                      = "Read aloud in quest menu"
+L["FOCUS_INTEGRATION_SPOKEN_QUEST_MENU_DESC"]                 = "Adds Read aloud to a quest's right-click menu when Spoken has a voice-over for it."
+L["FOCUS_SPOKEN_READ_ALOUD"]                                  = "Read aloud"
+L["FOCUS_SPOKEN_STOP_READING"]                                = "Stop reading"
 
 -- Dashboard Integrations feed — RareScanner and SilverDragon cards.
 L["DASH_INT_RS_DESC"]                                         = "Replaces Focus built-in rare alerts with RareScanner data, complete with loot previews, coordinates, and waypoints."

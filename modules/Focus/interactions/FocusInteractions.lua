@@ -190,6 +190,8 @@ local function ShowQuestContextMenu(questID, questName, anchor)
             end,
         }
     end
+    local spokenEntry = addon.focus.spoken and addon.focus.spoken.MenuEntry and addon.focus.spoken.MenuEntry(questID)
+    if spokenEntry then menuList[#menuList + 1] = spokenEntry end
     if C_QuestLog and C_QuestLog.CanAbandonQuest and C_QuestLog.CanAbandonQuest(questID) then
         menuList[#menuList + 1] = {
             text = _G.ABANDON_QUEST or L["FOCUS_ABANDON_QUEST"],
