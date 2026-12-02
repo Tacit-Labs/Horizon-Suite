@@ -22,6 +22,8 @@ addon.ECHO_DEFAULTS = {
     echoCollapse           = "off",
     echoToastStyle         = "framed",
     echoToastSeconds       = 4,
+    -- Most lines a pop-up's message wraps to (EchoTiles.lua); 1 keeps it on one line.
+    echoToastLines         = 1,
     echoHoverDelay         = 0.35,
     echoHoldToastsInCombat = true,
     echoWhisperSound       = "blizzard",
@@ -87,6 +89,7 @@ addon.ECHO_LIMITS = {
     echoScale        = { min = 0.6, max = 1.6 },
     echoMaxTiles     = { min = 2,   max = 12 },
     echoToastSeconds = { min = 2,   max = 10 },
+    echoToastLines   = { min = 1,   max = 6 },
     echoCardWidth    = { min = 320, max = 520 },
     echoCardHeight   = { min = 320, max = 640 },
     echoCardTextSize = { min = 9,   max = 16 },

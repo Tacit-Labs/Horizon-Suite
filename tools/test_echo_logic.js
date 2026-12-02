@@ -11896,6 +11896,97 @@ run(`
   S.Reset()
 `, 'class-colour');
 
+// --- Pop-up lines (#594): a pop-up's message wraps up to echoToastLines -------------
+// The real toast chrome and Echo defaults, loaded after the earlier sections' stand-ins are saved.
+run(`
+  TOAST_LINES_SAVED = { HorizonSuite.Augment, HorizonSuite.ECHO_DEFAULTS, HorizonSuite.GetDB }
+  HorizonSuite.Augment = nil
+`, 'toast-lines-save');
+run(read('modules/Augment/ToastStyles/AugmentToastStyles.lua'), 'toast-styles');
+run(read('options/modules/defaults/OptionsDefaultsEcho.lua'), 'toast-lines-defaults');
+run(`
+  local A = HorizonSuite
+  local S, T = A.Echo.Store, A.Echo.Tiles
+  local savedAugment, savedDefaults, savedGetDB = TOAST_LINES_SAVED[1], TOAST_LINES_SAVED[2], TOAST_LINES_SAVED[3]
+  -- Defaults: off by default, as today.
+  check("pop-up lines default to 1", A.ECHO_DEFAULTS.echoToastLines == 1, tostring(A.ECHO_DEFAULTS.echoToastLines))
+  local lim = A.ECHO_LIMITS.echoToastLines
+  check("pop-up lines run 1 to 6", lim and lim.min == 1 and lim.max == 6, lim and lim.max)
+  check("pop-up lines re-apply Echo", A.ECHO_KEYS.echoToastLines == true, "?")
+  local db = {}
+  A.ECHO_DEFAULTS = { echoToastSeconds = 4, echoToastLines = 1, echoToastStyle = "framed" }
+  A.GetDB = function(k, d) if db[k] ~= nil then return db[k] end return d end
+
+  -- The pure height rule: the one-line pop-up is the floor, each extra line adds a step.
+  check("height: one line keeps 48", T.ToastHeight(12, 12, 12, 1) == 48, T.ToastHeight(12, 12, 12, 1))
+  check("height: one line of three keeps 48", T.ToastHeight(12, 12, 12, 3) == 48, T.ToastHeight(12, 12, 12, 3))
+  local h, n = T.ToastHeight(12, 12, 36, 3)
+  check("height: three lines add two steps", h == 72 and n == 3, h .. "/" .. n)
+  h, n = T.ToastHeight(12, 12, 96, 3)
+  check("height: capped at the setting", h == 72 and n == 3, h .. "/" .. n)
+  h, n = T.ToastHeight(12, 12, 0, 4)
+  check("height: an empty message still counts one line", h == 48 and n == 1, h .. "/" .. n)
+  check("height: a bad setting reads as 1", T.ToastHeight(12, 12, 60, nil) == 48, T.ToastHeight(12, 12, 60, nil))
+
+  S.Reset()
+  CreateFrame = STUB_CREATE_FRAME
+  T.Enable()
+  S.Add({ convKey = "w:Lio-Horizon", text = "a long guild message that wraps", sender = "Lio-Horizon" })
+  T.ShowToast("w:Lio-Horizon")
+  local toast = T._toast()
+  local e = toast.entry
+  -- Read back what the stubs were given, as the game would.
+  for _, r in ipairs({ e.icon, e.iconBg, e.body, e.title }) do
+    r.GetPoint = function(self) local p = self.points[1]; if p then return p[1], p[2], p[3], p[4], p[5] end end
+    r.GetWidth = function(self) return self.width or 0 end
+    r.GetHeight = function(self) return self.height or 0 end
+    r.GetSpacing = function() return 0 end
+  end
+  e.body.SetWordWrap = function(self, v) self.wrap = v end
+  e.body.SetMaxLines = function(self, v) self.maxLines = v end
+  e.body.GetLineHeight = function() return 12 end
+  e.body.GetStringHeight = function() return 36 end
+
+  -- Setting 1: the one-line pop-up, unchanged.
+  T.ShowToast("w:Lio-Horizon")
+  check("lines 1: pop-up stays 48 tall", toast.height == 48, tostring(toast.height))
+  check("lines 1: message does not wrap", e.body.wrap == false, tostring(e.body.wrap))
+  check("lines 1: icon stays centred", e.icon.points[1] and e.icon.points[1][1] == "LEFT", e.icon.points[1] and e.icon.points[1][1])
+
+  -- Setting 3: the message wraps under the name, and the pop-up grows.
+  db.echoToastLines = 3
+  T.ShowToast("w:Lio-Horizon")
+  check("lines 3: message wraps", e.body.wrap == true, tostring(e.body.wrap))
+  check("lines 3: up to three lines", e.body.maxLines == 3, tostring(e.body.maxLines))
+  check("lines 3: message sits under the name", e.body.points[1] and e.body.points[1][1] == "TOPLEFT" and e.body.points[1][2] == e.title, "?")
+  check("lines 3: message has a width", (e.body.setWidth or 0) > 100, tostring(e.body.setWidth))
+  check("lines 3: icon moves to the top", e.icon.points[1] and e.icon.points[1][1] == "TOPLEFT" and e.icon.points[1][5] == -10, e.icon.points[1] and e.icon.points[1][5])
+  check("lines 3: pop-up grows two lines", toast.height == 72, tostring(toast.height))
+
+  -- A short message under a high setting keeps the one-line height.
+  e.body.GetStringHeight = function() return 12 end
+  T.ShowToast("w:Lio-Horizon")
+  check("lines 3, short message: 48 tall", toast.height == 48, tostring(toast.height))
+
+  -- Compact: the colour square is the icon's plate, and it moves to the top instead.
+  db.echoToastStyle = "compact"
+  T.ShowToast("w:Lio-Horizon")
+  check("compact: colour square moves to the top", e.iconBg.points[1] and e.iconBg.points[1][1] == "TOPLEFT", e.iconBg.points[1] and e.iconBg.points[1][1])
+
+  -- Back to 1: the pooled pop-up returns to one line.
+  db.echoToastStyle, db.echoToastLines = nil, nil
+  e.body.GetStringHeight = function() return 36 end
+  T.ShowToast("w:Lio-Horizon")
+  check("back to 1: no wrap", e.body.wrap == false and e.body.maxLines == 0, tostring(e.body.maxLines))
+  check("back to 1: 48 tall", toast.height == 48, tostring(toast.height))
+
+  toast:Hide()
+  T.Disable()
+  S.Reset()
+  A.Augment, A.ECHO_DEFAULTS, A.GetDB = savedAugment, savedDefaults, savedGetDB
+  A.ECHO_KEYS, A.ECHO_LIMITS = nil, nil
+`, 'toast-lines');
+
 // --- Summary -------------------------------------------------------------------
 run(`
   print(PASS .. " passed, " .. FAIL .. " failed")
