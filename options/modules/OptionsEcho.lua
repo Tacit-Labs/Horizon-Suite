@@ -129,6 +129,7 @@ local options = {
       get = function() return getDB("echoToastStyle", D.echoToastStyle) end,
       set = function(v) setDB("echoToastStyle", v) end },
     IntSlider("echoToastSeconds", L["ECHO_TOAST_SECONDS"], L["ECHO_TOAST_SECONDS_DESC"], 1),
+    IntSlider("echoToastLines", L["ECHO_TOAST_LINES"], L["ECHO_TOAST_LINES_DESC"], 1),
     Toggle(L["ECHO_HOLD_IN_COMBAT"], L["ECHO_HOLD_IN_COMBAT_DESC"], "echoHoldToastsInCombat", D.echoHoldToastsInCombat),
     -- Echo plays its own whisper sound only for whispers it hides from Blizzard's chat
     -- (EchoFilter). Anywhere else Blizzard's sound plays, so these rows follow "Hide stored

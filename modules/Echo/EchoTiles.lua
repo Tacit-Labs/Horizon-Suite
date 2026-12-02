@@ -763,6 +763,67 @@ local function ToastUpdate(self, elapsed)
     self:SetPoint(side.toast, self.anchor, side.toastRel, side.toastDir * (8 + offset), 0)
 end
 
+--- Height of a pop-up that wraps its message (echoToastLines above 1). The one-line pop-up
+-- fits the name and one message line between equal top and bottom margins; each extra
+-- message line adds one line step, and the result never drops below TOAST_HEIGHT.
+-- @param margin number  px from the pop-up's top edge to the name (kept the same at the bottom)
+-- @param lineStep number  one text line, spacing included
+-- @param bodyHeight number  the wrapped message's string height
+-- @param maxLines number  echoToastLines
+-- @return number height, number lines  lines: message lines shown, 1..maxLines
+function Tiles.ToastHeight(margin, lineStep, bodyHeight, maxLines)
+    maxLines = math.max(1, math.floor(tonumber(maxLines) or 1))
+    lineStep = tonumber(lineStep) or 0
+    if lineStep <= 0 then lineStep = 12 end
+    local lines = math.floor((tonumber(bodyHeight) or 0) / lineStep + 0.5)
+    lines = math.max(1, math.min(maxLines, lines))
+    local height = 2 * (tonumber(margin) or 0) + (1 + lines) * lineStep
+    return math.max(Tiles.TOAST_HEIGHT, math.ceil(height)), lines
+end
+
+-- Lay out a pop-up for messages longer than one line (#594). Runs after ApplyChrome, which
+-- centres the icon and pins the message to the icon's bottom edge for a fixed 48px row.
+-- With echoToastLines at 1 the message stays on one line, as before; above 1 the icon moves
+-- to the top (at the margin it had), the message wraps under the name up to that many
+-- lines, and the pop-up grows to fit.
+local function LayoutToastLines(f, entry, maxLines)
+    local body = entry.body
+    maxLines = math.max(1, math.floor(tonumber(maxLines) or 1))
+    f:SetSize(Tiles.TOAST_WIDTH, Tiles.TOAST_HEIGHT)
+    if maxLines == 1 then
+        body:SetWordWrap(false)
+        if body.SetMaxLines then body:SetMaxLines(0) end
+        body:SetWidth(0)
+        return
+    end
+    -- The icon's plate: the colour square on Compact and Accent, the icon itself otherwise.
+    local anchor = (entry.iconBg and entry.iconBg:IsShown()) and entry.iconBg or entry.icon
+    local point, rel, _, x = anchor:GetPoint(1)
+    local size = anchor:GetHeight() or 0
+    local edge = (Tiles.TOAST_HEIGHT - size) / 2
+    if point == "LEFT" and rel then
+        anchor:ClearAllPoints()
+        anchor:SetPoint("TOPLEFT", rel, "TOPLEFT", x or 0, -edge)
+    end
+    -- AnchorDualText puts the name 2px inside the icon's top and the text 8px past its side.
+    local margin, gap = edge + 2, 8
+    local width = Tiles.TOAST_WIDTH - (x or 0) - (anchor:GetWidth() or 0) - gap - 8
+    body:ClearAllPoints()
+    body:SetPoint("TOPLEFT", entry.title, "BOTTOMLEFT", 0, 0)
+    body:SetWidth(math.max(1, width))
+    body:SetWordWrap(true)
+    if body.SetMaxLines then body:SetMaxLines(maxLines) end
+    body:SetText(body:GetText())
+    local lineHeight = body.GetLineHeight and body:GetLineHeight()
+    if not lineHeight or lineHeight <= 0 then
+        local _, fontSize = body:GetFont()
+        lineHeight = fontSize or 12
+    end
+    local lineStep = lineHeight + (body.GetSpacing and body:GetSpacing() or 0)
+    local height = Tiles.ToastHeight(margin, lineStep, body:GetStringHeight(), maxLines)
+    f:SetSize(Tiles.TOAST_WIDTH, height)
+end
+
 -- The toast's icon: an image face fills it, clipped to the small rounded mask, with no
 -- colour square or style chip around it; any other face (and a client without mask
 -- textures) keeps the colour square and the style's chip.
@@ -840,6 +901,7 @@ function Tiles.ShowToast(convKey)
             { r = a.r, g = a.g, b = a.b, br = spec.r, bg = spec.g, bb = spec.b },
             { textMode = "dual", iconSide = "left", iconSize = 28, iconGap = 8, iconBgPad = 2,
               scale = function(v) return v end })
+        LayoutToastLines(toast, entry, Echo.Setting("echoToastLines"))
     end
     -- After the chrome: an image face takes away the colour chip the chrome just drew.
     PaintToastFace(toast, entry, spec)
