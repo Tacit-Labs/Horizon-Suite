@@ -67,13 +67,19 @@ function Echo.FontPath()
     return (addon.GetDefaultFontPath and addon.GetDefaultFontPath()) or "Fonts\\FRIZQT__.TTF"
 end
 
+-- Flags as the global "Remove outlines and shadows everywhere" switch allows.
+local function ResolveFlags(flags)
+    if addon.ResolveTextFlags then return addon.ResolveTextFlags(flags) end
+    return flags
+end
+
 --- Set an object's font now and again whenever the font setting changes.
 -- @param obj FontString|EditBox
 -- @param size number
 -- @param flags string
 function Echo.TrackFont(obj, size, flags)
     tracked[obj] = { size = size, flags = flags }
-    obj:SetFont(Echo.FontPath(), size, flags)
+    obj:SetFont(Echo.FontPath(), size, ResolveFlags(flags))
 end
 
 --- Stop re-fonting an object on font changes (a borrowed Blizzard FontString given back).
@@ -83,13 +89,16 @@ function Echo.UntrackFont(obj)
 end
 
 local appliedPath  -- the path last pushed to every tracked object; Echo.ApplyFont skips a no-op call
+local appliedNoEffects  -- the global outlines and shadows switch as last pushed
 
---- Re-font every tracked object. Does nothing when the resolved path is unchanged.
+--- Re-font every tracked object. Does nothing when neither the resolved path nor the
+--- global outlines and shadows switch has changed.
 function Echo.ApplyFont()
     local path = Echo.FontPath()
-    if path == appliedPath then return end
-    appliedPath = path
-    for obj, f in pairs(tracked) do obj:SetFont(path, f.size, f.flags) end
+    local noEffects = addon.TextEffectsRemoved and addon.TextEffectsRemoved() or false
+    if path == appliedPath and noEffects == appliedNoEffects then return end
+    appliedPath, appliedNoEffects = path, noEffects
+    for obj, f in pairs(tracked) do obj:SetFont(path, f.size, ResolveFlags(f.flags)) end
     -- Bubbles were sized in the old font; lay them out again so the text fits them.
     if Echo.Card and Echo.Card.Relayout then Echo.Card.Relayout() end
 end
