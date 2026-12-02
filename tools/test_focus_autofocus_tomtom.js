@@ -42,7 +42,11 @@ const STUBS = `
     focus = {},
     CATEGORY_TO_GROUP = { DEFAULT = "DEFAULT" },
     GROUP_ORDER = { "DEFAULT" },
-    SetQuestWaypoint = function(qid, keep) WAYPOINTS[#WAYPOINTS + 1] = qid .. (keep and "k" or "") end,
+    SetQuestWaypoint = function(qid, keep)
+      if NO_COORDS then return nil end
+      WAYPOINTS[#WAYPOINTS + 1] = qid .. (keep and "k" or "")
+      return true
+    end,
   }
   C_SuperTrack = {
     GetSuperTrackedQuestID = function() return SUPER end,
@@ -62,6 +66,7 @@ const DRIVER = `
     DB.proximityAutoTomTom = opts.option
     TomTom = opts.tomtom and { AddWaypoint = function() end } or nil
     if opts.super ~= nil then SUPER = opts.super end
+    NO_COORDS = opts.nocoords
     HorizonSuite.focus.proximityClosestQID = qid
     HorizonSuite.focus.proximityClosestDistSq = 1
     wipe(WAYPOINTS)
@@ -116,6 +121,15 @@ check('If unfocused with a focus held: no switch, no waypoint',
   pass(106, { ...on, behaviour: 'onlyWhenUnfocused', super: 105 }), '');
 check('If unfocused with no focus: fills it and moves the arrow',
   pass(107, { ...on, behaviour: 'onlyWhenUnfocused', super: 0 }), '107k');
+
+// Turning the option on while the closest quest is already focused (the in-game report:
+// "I can't see the TomTom arrow") places the arrow straight away, once.
+check('option off while 108 is focused: no waypoint', pass(108, { option: false, tomtom: true, super: 108 }), '');
+check('option turned on with 108 already focused: arrow placed now', pass(108, on), '108k');
+check('next pass on the same quest: arrow left alone', pass(108, on), '');
+check('option off then on again: arrow placed again', (pass(108, { option: false, tomtom: true }), pass(108, on)), '108k');
+check('no coordinates yet: nothing placed', pass(109, { ...on, nocoords: true }), '');
+check('coordinates arrive on a later pass: placed then', pass(109, on), '109k');
 
 console.log(failures ? failures + ' failed' : 'all passed');
 process.exit(failures ? 1 : 0);

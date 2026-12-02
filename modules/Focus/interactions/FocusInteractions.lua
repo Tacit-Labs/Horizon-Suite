@@ -1381,6 +1381,7 @@ end
 -- (blue highlight in Focus, yellow in Blizzard quest log).
 -- @param questID number
 -- @param keepQuestSuperTracked boolean|nil If true, do not override quest super-track with user waypoint
+-- @return boolean|nil true when a waypoint was placed
 local function SetQuestWaypoint(questID, keepQuestSuperTracked)
     ClearAppearanceWaypoint()
     if not questID or questID <= 0 then return end
@@ -1396,18 +1397,19 @@ local function SetQuestWaypoint(questID, keepQuestSuperTracked)
         end
         local okAdd, uid = pcall(TomTom.AddWaypoint, TomTom, mapID, x, y, { title = title, persistent = false, minimap = true, world = true, crazy = true })
         activeQuestWaypointUID = okAdd and uid or nil
-        return
+        return activeQuestWaypointUID ~= nil
     end
 
     if C_Map and C_Map.SetUserWaypoint and UiMapPoint then
         local point = UiMapPoint.CreateFromCoordinates(mapID, x, y)
         if point then
-            pcall(C_Map.SetUserWaypoint, point)
+            local okSet = pcall(C_Map.SetUserWaypoint, point)
             -- Do not override quest super-track: SetSuperTrackedUserWaypoint would replace the quest
             -- as the active target, preventing blue highlight in Focus and yellow in quest log.
             if not keepQuestSuperTracked and C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
                 pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true)
             end
+            return okSet
         end
     end
 end

@@ -110,17 +110,29 @@ local function MarkProximityManualOverride(questID)
     focus.proximityManualOverride = true
 end
 
---- Move the TomTom arrow to a quest Auto-Focus just switched to (DB proximityAutoTomTom).
+--- Point the TomTom arrow at the quest Auto-Focus holds (DB proximityAutoTomTom).
 --- TomTom only: without TomTom, SetQuestWaypoint would drop a native map pin on every switch.
 --- SetQuestWaypoint removes the previous quest waypoint first, so the arrow moves, not piles up.
+--- focus.proximityTomTomQID is the quest the arrow was last placed on, so this runs once per
+--- quest: on a switch, and also when the option is turned on (or after a /reload) while the
+--- closest quest is already focused. If no waypoint could be placed (no coordinates yet) it
+--- tries again on the next pass.
 --- @param questID number
 --- @return nil
 local function MoveTomTomToAutoFocus(questID)
-    if not addon.GetDB("proximityAutoTomTom", false) then return end
+    local focus = addon.focus
+    if not focus then return end
+    if not addon.GetDB("proximityAutoTomTom", false) then
+        focus.proximityTomTomQID = nil
+        return
+    end
+    if focus.proximityTomTomQID == questID then return end
     local TomTom = rawget(_G, "TomTom")
     if not (TomTom and TomTom.AddWaypoint) then return end
     if not addon.SetQuestWaypoint then return end
-    addon.SetQuestWaypoint(questID, true)
+    if addon.SetQuestWaypoint(questID, true) then
+        focus.proximityTomTomQID = questID
+    end
 end
 
 local function SetOwnedSuperTrack(closest)
@@ -129,6 +141,7 @@ local function SetOwnedSuperTrack(closest)
     local ok, cur = pcall(C_SuperTrack.GetSuperTrackedQuestID)
     if ok and cur == closest then
         focus.proximityAutoOwnedQID = closest
+        MoveTomTomToAutoFocus(closest)
         return
     end
     local setOk = pcall(C_SuperTrack.SetSuperTrackedQuestID, closest)
