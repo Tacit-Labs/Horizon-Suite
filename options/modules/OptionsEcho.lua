@@ -380,6 +380,13 @@ local tail = {
     IntSlider("echoCardHeight", L["ECHO_CARD_HEIGHT"], L["ECHO_CARD_SIZE_DESC"], 10),
     IntSlider("echoCardTextSize", L["ECHO_CARD_TEXT_SIZE"], L["ECHO_CARD_TEXT_SIZE_DESC"], 1),
     Toggle(L["ECHO_SHOW_TIMESTAMPS"], L["ECHO_SHOW_TIMESTAMPS_DESC"], "echoShowTimestamps", D.echoShowTimestamps),
+    { type = "dropdown", name = L["ECHO_CHANNEL_NAMES"], desc = L["ECHO_CHANNEL_NAMES_DESC"], dbKey = "echoChannelNames",
+      options = {
+          { L["ECHO_CHANNEL_NAMES_FULL"], "full" }, { L["ECHO_CHANNEL_NAMES_SHORT"], "short" },
+          { L["ECHO_CHANNEL_NAMES_HIDE"], "hide" },
+      }, preserveOrder = true,
+      get = function() return getDB("echoChannelNames", D.echoChannelNames) end,
+      set = function(v) setDB("echoChannelNames", v) end },
     Toggle(L["ECHO_ANIMATE_CARD"], L["ECHO_ANIMATE_CARD_DESC"], "echoAnimateCard", D.echoAnimateCard),
     IntSlider("echoCardIdleClose", L["ECHO_CARD_IDLE_CLOSE"], L["ECHO_CARD_IDLE_CLOSE_DESC"], 5),
     Toggle(L["ECHO_CARD_CLOSE_IN_COMBAT"], L["ECHO_CARD_CLOSE_IN_COMBAT_DESC"], "echoCardCloseInCombat", D.echoCardCloseInCombat),

@@ -11908,6 +11908,66 @@ run(`
   S.Reset()
 `, 'class-colour');
 
+// --- Channel names in the All view (echoChannelNames, #592) ------------------------
+run(`
+  local Echo, S, V, A = HorizonSuite.Echo, HorizonSuite.Echo.Store, HorizonSuite.Echo.View, HorizonSuite.Echo.All
+  local hadDefaults = HorizonSuite.ECHO_DEFAULTS
+  HorizonSuite.ECHO_DEFAULTS = hadDefaults or {}
+  local D = HorizonSuite.ECHO_DEFAULTS
+  local saved = D.echoChannelNames
+  S.Reset()
+
+  check("short: one word is its first letter", V.ShortChannelName("Trade") == "T", V.ShortChannelName("Trade"))
+  check("short: General is G", V.ShortChannelName("General") == "G", V.ShortChannelName("General"))
+  check("short: run-together words give initials", V.ShortChannelName("LookingForGroup") == "LFG", V.ShortChannelName("LookingForGroup"))
+  check("short: spaced words give initials", V.ShortChannelName("Local Defense") == "LD", V.ShortChannelName("Local Defense"))
+  check("short: lower-case custom channel", V.ShortChannelName("raidteam") == "R", V.ShortChannelName("raidteam"))
+  check("short: a capitals run stays one letter", V.ShortChannelName("LFG") == "L", V.ShortChannelName("LFG"))
+  local cyrillic = string.char(208, 158, 208, 177, 209, 137, 208, 184, 208, 185)  -- "Общий"
+  check("short: a non-ASCII first letter is kept whole", V.ShortChannelName(cyrillic) == string.char(208, 158),
+        V.ShortChannelName(cyrillic))
+  check("short: secret or empty gives empty", V.ShortChannelName(nil) == "" and V.ShortChannelName("") == "", "?")
+
+  S.Add({ convKey = "ch:LookingForGroup", text = "lfm", sender = "Brisa-Horizon" })
+  local conv = S.Get("ch:LookingForGroup")
+  local rec = { text = "lfm", sender = "Brisa-Horizon" }
+
+  D.echoChannelNames = "full"
+  check("full: the label is the whole name", V.ChannelLabel(conv) == "LookingForGroup", V.ChannelLabel(conv))
+  check("full: the All prefix names the channel", A.PrefixFor(conv, rec) == "[LookingForGroup] Brisa:", A.PrefixFor(conv, rec))
+  D.echoChannelNames = "short"
+  check("short: the All prefix uses initials", A.PrefixFor(conv, rec) == "[LFG] Brisa:", A.PrefixFor(conv, rec))
+  D.echoChannelNames = "hide"
+  check("hide: the label is nil", V.ChannelLabel(conv) == nil, V.ChannelLabel(conv))
+  check("hide: the All prefix is the sender alone", A.PrefixFor(conv, rec) == "Brisa:", A.PrefixFor(conv, rec))
+  S.Add({ convKey = "nearby", text = "hi", sender = "Brisa-Horizon", style = "say" })
+  local nearbyPrefix = A.PrefixFor(S.Get("nearby"), { text = "hi", sender = "Brisa-Horizon", style = "say" })
+  check("hide: other chats keep their name", type(nearbyPrefix) == "string" and nearbyPrefix:find("^%[") ~= nil, nearbyPrefix)
+
+  -- Lines already in All are re-prefixed when the setting changes.
+  D.echoChannelNames = "full"
+  A.ApplyChannelNames()
+  S.Add({ convKey = A.KEY, text = "lfm", prefix = "[LookingForGroup] Brisa:", feed = true,
+          sourceKey = "ch:LookingForGroup", sourceRecord = rec })
+  S.Add({ convKey = A.KEY, text = "hi", prefix = "[Nearby] Brisa:", feed = true,
+          sourceKey = "nearby", sourceRecord = { text = "hi", sender = "Brisa-Horizon", style = "say" } })
+  check("unchanged setting re-prefixes nothing", A.ApplyChannelNames() == false, "changed")
+  D.echoChannelNames = "short"
+  check("a changed setting re-prefixes channel lines", A.ApplyChannelNames() == true, "unchanged")
+  local lines = S.Get(A.KEY).messages
+  local channelLine, nearbyLine
+  for _, l in ipairs(lines) do
+    if l.sourceKey == "ch:LookingForGroup" then channelLine = l elseif l.sourceKey == "nearby" then nearbyLine = l end
+  end
+  check("the channel line now reads short", channelLine and channelLine.prefix == "[LFG] Brisa:", channelLine and channelLine.prefix)
+  check("the nearby line is left alone", nearbyLine and nearbyLine.prefix == "[Nearby] Brisa:", nearbyLine and nearbyLine.prefix)
+
+  D.echoChannelNames = saved
+  A.ApplyChannelNames()
+  HorizonSuite.ECHO_DEFAULTS = hadDefaults
+  S.Reset()
+`, 'channel-names');
+
 // --- Summary -------------------------------------------------------------------
 run(`
   print(PASS .. " passed, " .. FAIL .. " failed")

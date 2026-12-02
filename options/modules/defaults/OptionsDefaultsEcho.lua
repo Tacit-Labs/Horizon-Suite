@@ -67,6 +67,9 @@ addon.ECHO_DEFAULTS = {
     echoAnimateCard        = true,
     -- A conversation line's time (HH:MM) beside it; feed lines always show theirs.
     echoShowTimestamps     = false,
+    -- How a channel names itself before its lines in the All view: "full", "short"
+    -- (initials, e.g. LFG) or "hide" (EchoView.lua View.ChannelLabel).
+    echoChannelNames       = "full",
     -- Seconds untouched before the card closes itself (EchoCard.lua); 0 keeps it open.
     echoCardIdleClose      = 30,
     -- Close the card when combat starts (EchoModule.lua); the combat log's card stays either way.
