@@ -94,6 +94,22 @@ const SORT = `
 
   function noQuests(byZone) return sections(byZone, {}) end
 
+  -- Ready at bottom (zoneCompleteToBottom): ready quests sink within their zone, alpha kept.
+  function readyAtBottom(on)
+    DB.zoneCompleteToBottom = on
+    local out = sections(true, {
+      { title = "Alpha",   zoneName = "Dornogal",   category = "DEFAULT", questID = 1, isComplete = true },
+      { title = "Bravo",   zoneName = "Dornogal",   category = "DEFAULT", questID = 2 },
+      { title = "Charlie", zoneName = "Dornogal",   category = "DEFAULT", questID = 3, isComplete = true },
+      { title = "Delta",   zoneName = "Dornogal",   category = "DEFAULT", questID = 4 },
+      { title = "Echo",    zoneName = "Hallowfall", category = "DEFAULT", questID = 5, isComplete = true },
+      { title = "Foxtrot",                          category = "DEFAULT", questID = 6, isComplete = true },
+      { title = "Golf",                             category = "DEFAULT", questID = 7 },
+    })
+    DB.zoneCompleteToBottom = nil
+    return out
+  end
+
   -- Retail quest log topic headers ("Upgrade System") are not zones: the grouping resolver
   -- rejects them and falls back to the quest's own map, or to none.
   function topicHeaders()
@@ -164,6 +180,11 @@ check('group by zone off: one Quests section', call('zoneSections', false),
 // Zones A to Z ignoring case, entries keep the sort, numbering restarts per zone, unknown zone last.
 check('group by zone on: a section per zone, unknown zone under Quests', call('zoneSections', true),
   'ZONE:Azj-Kahet=1.Delta ZONE:Dornogal=1.Alpha,2.Echo ZONE:hallowfall=1.Bravo,2.Charlie DEFAULT=1.Foxtrot');
+check('ready at bottom off: ready quests stay in sort order', call('readyAtBottom', false),
+  'ZONE:Dornogal=1.Alpha,2.Bravo,3.Charlie,4.Delta ZONE:Hallowfall=1.Echo DEFAULT=1.Foxtrot,2.Golf');
+// Each part keeps alpha; numbering follows the new order; a zone of only ready quests is unchanged.
+check('ready at bottom on: ready quests last in each zone', call('readyAtBottom', true),
+  'ZONE:Dornogal=1.Bravo,2.Delta,3.Alpha,4.Charlie ZONE:Hallowfall=1.Echo DEFAULT=1.Golf,2.Foxtrot');
 check('group by zone on with no quests: no sections', call('noQuests', true), '');
 check('group by zone: topic headers are not sections', call('topicHeaders', true),
   'ZONE:Voidstorm=1.Harvest of Darkness,2.The Time to Strike DEFAULT=1.Veteran Equipment');
