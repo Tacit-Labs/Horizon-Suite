@@ -196,6 +196,7 @@ addon.FOCUS_DEFAULTS = {
     showCurrentQuestCategory  = true,
     currentQuestWindowSec     = 60,
     groupQuestsByZone         = false,
+    zoneCompleteToBottom      = false,
     showNearbyGroup           = true,
     showEventsInZone          = true,
     nearbyCompleteToBottom    = true,

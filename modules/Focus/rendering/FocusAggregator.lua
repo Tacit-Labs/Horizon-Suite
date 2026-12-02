@@ -388,6 +388,9 @@ end
 -- result. The zone comes from addon.GetQuestGroupingZoneName, so quest log topic headers do not
 -- become sections. Quests whose zone is unknown stay in a Quests section after the zones. The quests
 -- arrive already sorted, so each zone keeps the chosen sort; numbering restarts per zone.
+-- With Ready at bottom (zoneCompleteToBottom), quests ready to turn in move below the rest of
+-- their zone, each part keeping the chosen sort. They only reach here when the Ready to turn in
+-- section is off or keeps them in their category; otherwise they sit in that section instead.
 -- @param result table Ordered { key, quests } array being built
 -- @param quests table Sorted entries of the DEFAULT group
 local function AppendZoneGroups(result, quests)
@@ -409,7 +412,23 @@ local function AppendZoneGroups(result, quests)
         end
     end
     table.sort(zoneNames, function(a, b) return a:lower() < b:lower() end)
+    local completeToBottom = addon.GetDB("zoneCompleteToBottom", false)
     local function append(key, list)
+        if completeToBottom then
+            -- Stable split, so the chosen sort (and Reverse order) holds within each part.
+            local ready = {}
+            local n = 0
+            for i = 1, #list do
+                local q = list[i]
+                if q.isComplete then
+                    ready[#ready + 1] = q
+                else
+                    n = n + 1
+                    list[n] = q
+                end
+            end
+            for i = 1, #ready do list[n + i] = ready[i] end
+        end
         for i = 1, #list do list[i].categoryIndex = i end
         result[#result + 1] = { key = key, quests = list }
     end
