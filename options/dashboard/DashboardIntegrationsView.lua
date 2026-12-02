@@ -25,33 +25,16 @@ if not addon then return end
 -- State helpers
 -- ---------------------------------------------------------------------------
 
+-- State mapping lives in DashboardIntegrationsLogic.lua (fengari-tested).
+local Logic = addon.DashboardIntegrationsLogic
+
 -- @return string  "enabled" | "disabled" | "outdated" | "missing"
 local function GetIntegrationState(name)
-    if type(name) ~= "string" or name == "" then return "missing" end
-    if not C_AddOns then return "missing" end
+    return Logic.GetIntegrationState(name, C_AddOns)
+end
 
-    if C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded(name) then
-        return "enabled"
-    end
-
-    if not C_AddOns.GetAddOnInfo then return "missing" end
-    local _, _, _, loadable, reason = C_AddOns.GetAddOnInfo(name)
-    if loadable == false and reason == "DISABLED" then
-        return "disabled"
-    end
-    -- Installed, but its TOC doesn't list this client's interface (e.g. a bridge
-    -- addon built only for Retail, running on Forever). Reporting it as missing
-    -- sends the player off to install something they already have.
-    if loadable == false and reason == "INTERFACE_VERSION" then
-        return "outdated"
-    end
-    -- LoadOnDemand libs (e.g. LibSharedMedia-3.0) are never auto-loaded when
-    -- the host addon bundles its own copy, so IsAddOnLoaded returns false even
-    -- when the standalone addon IS installed. DEMAND_LOADED means installed+enabled.
-    if loadable == false and reason == "DEMAND_LOADED" then
-        return "enabled"
-    end
-    return "missing"
+local function IsForever()
+    return addon.Platform and addon.Platform.isForever == true
 end
 
 -- @return string|number|nil
@@ -180,6 +163,7 @@ function addon.DashboardIntegrationsView_Init(env)
         enabled       = { 0.20, 0.75, 0.30, 0.85, "DASH_INT_STATUS_ENABLED",  true },
         disabled      = { 0.95, 0.65, 0.20, 0.85, "DASH_INT_STATUS_DISABLED", false },
         outdated      = { 0.95, 0.65, 0.20, 0.85, "DASH_INT_STATUS_OUTDATED", false },
+        unsupported   = { 0.55, 0.55, 0.60, 0.85, "DASH_INT_STATUS_MISSING",  false },  -- companion pill only
         missing       = { 0.90, 0.25, 0.25, 0.80, "DASH_INT_STATUS_MISSING",  false },
         bundled       = { 0.20, 0.75, 0.30, 0.85, "DASH_INT_STATUS_BUNDLED",  true },
         pendingReload = { 0.55, 0.55, 0.95, 0.85, "DASH_INT_STATUS_PENDING",  false },
@@ -302,7 +286,8 @@ function addon.DashboardIntegrationsView_Init(env)
             row.linkEnable:Show()
         elseif stateKey == "enabled" then
             -- When the companion bridge is missing and we have its install URL, offer that first.
-            local companionState = row._companionAddon and GetIntegrationState(row._companionAddon)
+            local companionState = row._companionAddon
+                and Logic.GetCompanionStatus(row._entry, GetIntegrationState(row._companionAddon), IsForever())
             if companionState == "missing" and row.linkInstallCompanion then
                 row.linkInstallCompanion:Show()
             elseif row.linkSettings then
@@ -313,19 +298,27 @@ function addon.DashboardIntegrationsView_Init(env)
         end
 
         -- Companion pill: shows when the main addon is present (not missing).
+        -- "unsupported" = the bridge has no build for this client (Forever, #591):
+        -- the card body says so in words, since "Off" / "Outdated" sent players
+        -- looking for a switch or an update that doesn't exist.
+        local companionUnsupported = false
         if row.companionPill and row._companionAddon then
             if stateKey == "missing" then
                 row.companionPill:Hide()
             else
-                local cs = GetIntegrationState(row._companionAddon)
+                local cs, labelKey = Logic.GetCompanionStatus(row._entry, GetIntegrationState(row._companionAddon), IsForever())
+                companionUnsupported = (cs == "unsupported")
                 local cd = STATUS_COLORS[cs] or STATUS_COLORS.missing
                 row.companionPillBg:SetColorTexture(cd[1], cd[2], cd[3], cd[4])
-                local labelKey = (cs == "enabled") and "DASH_INT_COMPANION_ENABLED"
-                    or (cs == "disabled") and "DASH_INT_COMPANION_DISABLED"
-                    or (cs == "outdated") and "DASH_INT_COMPANION_OUTDATED"
-                    or "DASH_INT_COMPANION_MISSING"
                 row.companionPillText:SetText(L[labelKey] or "Companion")
                 row.companionPill:Show()
+            end
+        end
+        if row._body then
+            if companionUnsupported then
+                row._body:SetText((L["DASH_INT_COMPANION_UNSUPPORTED_BODY"] or "%s"):format(row._displayName or ""))
+            else
+                row._body:SetText(row._whatText or "")
             end
         end
 
@@ -524,6 +517,10 @@ function addon.DashboardIntegrationsView_Init(env)
         row.linkInstallCompanion = linkInstallCompanion
 
         row._addonName     = entry.addonName
+        row._entry         = entry
+        row._body          = body
+        row._whatText      = what
+        row._displayName   = entry.displayName or entry.addonName
         row._companionAddon = entry.companionAddon or nil
         row._slashKey      = entry.slashKey
         row._bundled       = entry.bundled and true or false

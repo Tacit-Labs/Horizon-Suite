@@ -2714,6 +2714,8 @@ L["M_BLOCK_WHENEVER_AN_ACTIVE_KEYSTONE"]                      = "Show the M+ blo
 -- L["DASH_INT_COMPANION_DISABLED"]                           = "Bridge: Off"
 -- L["DASH_INT_COMPANION_MISSING"]                            = "Bridge: Missing"
 -- L["DASH_INT_COMPANION_OUTDATED"]                           = "Bridge: Outdated"
+-- L["DASH_INT_COMPANION_UNSUPPORTED"]                        = "Bridge: Retail"
+-- L["DASH_INT_COMPANION_UNSUPPORTED_BODY"]                   = "Not supported on WoW Forever yet: the Horizon - %s bridge only runs on Retail. Focus still shows rares from its own tracking."
 -- L["DASH_INT_CTA_GET_COMPANION"]                            = "Install Bridge"
 
 -- Focus dungeon run tracker — the block shown in a party dungeon outside a keystone.
