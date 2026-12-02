@@ -200,6 +200,12 @@ local function StopUnitTooltipFade()
     if unitTooltipFader then unitTooltipFader:Stop() end
 end
 
+-- GameTooltip is showing: drop any fading copy, and note the time so a tooltip
+-- shown and hidden in one frame (never drawn) gets no copy.
+local function UnitTooltipShown()
+    if unitTooltipFader then unitTooltipFader:Shown() end
+end
+
 --- GameTooltip just hid while showing a unit: fade a copy of it out when the
 -- setting is on and the mouse has left the unit.
 local function FadeOutHiddenUnitTooltip(tooltip)
@@ -209,10 +215,7 @@ local function FadeOutHiddenUnitTooltip(tooltip)
     if SafeUnitExistsKnown("mouseover") == true then return end
     local duration = ReadFadeOutDuration()
     if duration <= 0 then return end
-    if not unitTooltipFader then
-        if not Insight.CreateTooltipFader then return end
-        unitTooltipFader = Insight.CreateTooltipFader(tooltip, UIParent)
-    end
+    if not unitTooltipFader then return end
     local ok, err = pcall(unitTooltipFader.Start, unitTooltipFader, duration)
     if not ok then
         addon.Log.debug("insight", "fade-out copy failed: " .. tostring(err))
@@ -226,8 +229,16 @@ function Insight.DismissUnitTooltip()
 end
 
 local function HookGameTooltipLifecycle()
+    if Insight.CreateTooltipFader and not unitTooltipFader then
+        unitTooltipFader = Insight.CreateTooltipFader(GameTooltip, UIParent)
+    end
+    -- Where the unit tooltip is drawn, each frame: the game can resize it in
+    -- its own OnHide, before ours, so the fading copy goes where it last was.
+    GameTooltip:HookScript("OnUpdate", function(self)
+        if unitTooltipFader and self._insightUnitTooltip then unitTooltipFader:Note() end
+    end)
     GameTooltip:HookScript("OnShow", function(self)
-        StopUnitTooltipFade()
+        UnitTooltipShown()
         self._insightPlainShown = true
         -- Reset per-show so re-hover of same unit always reprocesses.
         self._insightUnitTooltipInstance = nil

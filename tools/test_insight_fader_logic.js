@@ -109,9 +109,25 @@ const FAKES = `
     function f:SetScale(s) self.ownScale = s end
     function f:CreateFontString() local r = Region("FontString", { shown = false }); table.insert(self.created.FontString, r); return r end
     function f:CreateTexture() local r = Region("Texture", { shown = false }); table.insert(self.created.Texture, r); return r end
+    function f:GetOwner() return self.owner end
+    function f:IsVisible() return self.shown end
+    function f:IsMouseOver() return self.mouseOver == true end
+    function f:SetBackdrop(b) self.backdrop = b end
+    function f:GetBackdrop() return self.backdrop end
+    function f:SetBackdropColor(...) self.bgColor = { ... } end
+    function f:GetBackdropColor() return unpack(self.bgColor or { 0, 0, 0, 1 }) end
+    function f:SetBackdropBorderColor(...) self.borderColor = { ... } end
+    function f:GetBackdropBorderColor() return unpack(self.borderColor or { 1, 1, 1, 1 }) end
     return f
   end
   _G.Frame = Frame
+
+  NOW = 100
+  function GetTime() return NOW end
+  IN_COMBAT = false
+  function InCombatLockdown() return IN_COMBAT end
+  SECRETS = setmetatable({}, { __mode = "k" })
+  function issecretvalue(v) return SECRETS[v] == true end
 
   UIParent = Frame({ scale = 0.5 })
   function CreateFrame() local f = Frame(); f.shown = true; _G.LAST_FRAME = f; return f end
@@ -155,8 +171,11 @@ const SETUP = `
   local iconHolder = Frame({ scale = 1.2 })
   iconHolder.regions = { Region("Texture", { l = 60, top = 330, w = 10, h = 10, scale = 1.2, atlas = "raceicon-orc-male" }) }
   tip.children = { nine, iconHolder }
+  tip.owner = UIParent
   local fader = Insight.CreateTooltipFader(tip, UIParent)
   local ghost = fader.frame
+  fader:Shown()
+  NOW = NOW + 0.5
 `;
 
 // --- copy ------------------------------------------------------------------
@@ -210,8 +229,52 @@ check('a secret size (not a plain number) drops that line, keeps the rest',
     fader:Start(1) local n = 0
     for _, fs in ipairs(ghost.created.FontString) do if fs.shown then n = n + 1 end end
     return n .. "|" .. tostring(ghost.shown)`), '1|true');
-check('a region whose getter errors is skipped without breaking the copy',
-  run(SETUP + `function line2:GetText() error("forbidden") end fader:Start(1) return tostring(ghost.shown)`), 'true');
+check('a line whose text cannot be read means no copy at all',
+  run(SETUP + `function line2:GetText() error("forbidden") end return tostring(fader:Start(1)) .. "|" .. tostring(ghost.shown)`), 'false|false');
+check('a texture whose getter errors is skipped without breaking the copy',
+  run(SETUP + `function bg:GetTexture() error("forbidden") end return tostring(fader:Start(1))`), 'true');
+
+// --- when there is no fade ---------------------------------------------------
+check('no fade in combat', run(SETUP + `IN_COMBAT = true return tostring(fader:Start(1))`), 'false');
+check('no fade when shown and hidden in the same frame',
+  run(SETUP + `fader:Shown() return tostring(fader:Start(1))`), 'false');
+check('no fade while the owner frame is still under the mouse (a refill)',
+  run(SETUP + `local owner = Frame() owner.mouseOver = true tip.owner = owner return tostring(fader:Start(1))`), 'false');
+check('fades when the owner frame is no longer under the mouse',
+  run(SETUP + `local owner = Frame() owner.mouseOver = false tip.owner = owner return tostring(fader:Start(1))`), 'true');
+check('the world as owner never counts as a refill',
+  run(SETUP + `tip.owner = UIParent UIParent.mouseOver = true return tostring(fader:Start(1))`), 'true');
+check('a secret line means no copy at all',
+  run(SETUP + `local s = {} SECRETS[s] = true line2.text = s
+    return tostring(fader:Start(1)) .. "|" .. tostring(ghost.shown) .. "|" .. tostring(ghost.created.FontString[1].shown)`),
+  'false|false|false');
+check('a line with text whose spot is secret means no copy at all',
+  run(SETUP + `line2.l = setmetatable({}, {}) return tostring(fader:Start(1))`), 'false');
+check('a nearly invisible tooltip gets no copy',
+  run(SETUP + `tip.alpha = 0.01 return tostring(fader:Start(1))`), 'false');
+
+// --- placement details ------------------------------------------------------------
+check('the copy goes where the tooltip was last drawn, not where it shrank to',
+  run(SETUP + `tip.w, tip.h = 200, 80 fader:Note() tip.w, tip.h, tip.l, tip.top = 50, 20, 120, 380
+    fader:Start(1) return string.format("%g|%g|%gx%g", ghost.point.x, ghost.point.y, ghost.w, ghost.h)`),
+  '100|400|200x80');
+check('a note from before the tooltip last showed is ignored',
+  run(SETUP + `fader:Note() NOW = NOW + 1 fader:Shown() NOW = NOW + 1 tip.w = 150
+    fader:Start(1) return string.format("%g", ghost.w)`), '150');
+check('lines are a hair wider so they never wrap once more',
+  run(SETUP + `fader:Start(1) return string.format("%g", ghost.created.FontString[1].w)`), '151');
+check('right-aligned text keeps its right edge',
+  run(SETUP + `function line2:GetJustifyH() return "RIGHT" end fader:Start(1)
+    local p = ghost.created.FontString[2].point return p.p .. "|" .. string.format("%g", p.x)`), 'TOPRIGHT|130');
+check('fade starts from the tooltip\'s own alpha',
+  run(SETUP + `tip.alpha = 0.8 fader:Start(2) local a0 = ghost.alpha ghost.scripts.OnUpdate(ghost, 1)
+    return string.format("%g|%g", a0, ghost.alpha)`), '0.8|0.4');
+check('the backdrop is copied whole (and its pieces not as textures)',
+  run(SETUP + `tip.backdrop = { bgFile = "x" } tip.bgColor = { 0.1, 0.2, 0.3, 0.75 } tip.Center = bg
+    fader:Start(1) local n = 0 for _, tx in ipairs(ghost.created.Texture) do if tx.shown then n = n + 1 end end
+    return tostring(ghost.backdrop == tip.backdrop) .. "|" .. ghost.bgColor[4] .. "|" .. n`), 'true|0.75|1');
+check('textures that fail to copy do not pile up',
+  run(SETUP + `bg.tex = nil fader:Start(1) fader:Start(1) fader:Start(1) return #ghost.created.Texture`), '1');
 
 if (failures) {
   console.log('\n' + failures + ' check(s) failed');
