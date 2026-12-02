@@ -67,6 +67,9 @@ addon.ECHO_DEFAULTS = {
     echoAnimateCard        = true,
     -- A conversation line's time (HH:MM) beside it; feed lines always show theirs.
     echoShowTimestamps     = false,
+    -- How every Echo time reads (EchoView.lua FeedTime/PinTime): "24h" ("21:04") or
+    -- "12h" ("9:04 pm").
+    echoClock              = "24h",
     -- How a channel names itself before its lines in the All view: "full", "short"
     -- (initials, e.g. LFG) or "hide" (EchoView.lua View.ChannelLabel).
     echoChannelNames       = "full",

@@ -23,7 +23,7 @@ Stack.HEIGHT = 176
 Stack.FAN = 10          -- px of each card behind that shows above the one in front
 Stack.BEHIND = 2        -- cards drawn behind the top card
 Stack.LINES = 3         -- messages on the top card
-Stack.FEED_TIME_WIDTH = 36  -- a feed line's time column, left of its text
+Stack.FEED_TIME_WIDTH = 36  -- a feed line's time column, left of its text; wider on a 12-hour clock
 Stack.HOVER_CLOSE = 0.4
 Stack.NOTICE_SECONDS = 4    -- how long a shortcut's "can't do that" stays up
 Stack.INVITED_SECONDS = 3   -- how long /inv's "Invited Name." stays up
@@ -391,7 +391,8 @@ function Stack.Render()
     -- hang off the one above, so only the first is re-anchored.
     local feed = View.IsFeed(conv.kind)
     local stamped = feed or View.ShowTimes()
-    local shift = stamped and Stack.FEED_TIME_WIDTH or 0
+    local timeWidth = View.TimeWidth(Stack.FEED_TIME_WIDTH)
+    local shift = stamped and timeWidth or 0
     card.lines[1]:ClearAllPoints()
     card.lines[1]:SetPoint("TOPLEFT", card, "TOPLEFT", 12 + shift, -52)
     local recent = View.Recent(conv, Stack.LINES)
@@ -399,6 +400,9 @@ function Stack.Render()
         local fs, msg, stamp = card.lines[i], recent[i], card.times[i]
         fs:SetWidth(Stack.WIDTH - 24 - shift)
         if msg and stamped then
+            -- Re-anchored each time: the column widens on a 12-hour clock.
+            stamp:ClearAllPoints()
+            stamp:SetPoint("TOPLEFT", fs, "TOPLEFT", -timeWidth, -1)
             stamp:SetText(View.FeedTime(msg.time))
             stamp:Show()
         else

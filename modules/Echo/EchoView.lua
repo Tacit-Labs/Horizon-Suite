@@ -1156,13 +1156,46 @@ function View.LineColor(conv, msg)
     return View.ChatColor(conv.kind)
 end
 
---- A feed line's timestamp, "HH:MM", or "" when there is no time.
+--- Whether times read on a 12-hour clock (echoClock = "12h"). Off, they stay "HH:MM".
+-- @return boolean
+function View.Uses12HourClock()
+    return Echo.Setting("echoClock") == "12h"
+end
+
+--- A 24-hour "HH:MM" on a 12-hour clock: "21:04" gives "9:04 pm", "00:30" gives
+-- "12:30 am". Anything that isn't "HH:MM" comes back as it was.
+-- @param hhmm string
+-- @return string
+function View.To12Hour(hhmm)
+    if type(hhmm) ~= "string" then return hhmm end
+    local h, m = hhmm:match("^(%d%d?):(%d%d)$")
+    h = tonumber(h)
+    if not h or h > 23 then return hhmm end
+    local suffix = h < 12 and (L["ECHO_TIME_AM"] or "am") or (L["ECHO_TIME_PM"] or "pm")
+    h = h % 12
+    if h == 0 then h = 12 end
+    return h .. ":" .. m .. " " .. suffix
+end
+
+--- How much wider a time column is on a 12-hour clock ("12:59 pm" against "21:04").
+View.CLOCK_12H_EXTRA = 18
+
+--- A time column's width: base on a 24-hour clock, wider on a 12-hour one.
+-- @param base number
+-- @return number
+function View.TimeWidth(base)
+    return View.Uses12HourClock() and base + View.CLOCK_12H_EXTRA or base
+end
+
+--- A feed line's timestamp, "HH:MM" (or "h:MM am" on a 12-hour clock), or "" when there
+-- is no time.
 -- @param t number|nil
 -- @return string
 function View.FeedTime(t)
     if type(t) ~= "number" or type(date) ~= "function" then return "" end
     local ok, stamp = pcall(date, "%H:%M", t)
-    return (ok and type(stamp) == "string") and stamp or ""
+    if not (ok and type(stamp) == "string") then return "" end
+    return View.Uses12HourClock() and View.To12Hour(stamp) or stamp
 end
 
 --- Whether conversation lines show their time (echoShowTimestamps). Feed lines always do.
@@ -1171,13 +1204,19 @@ function View.ShowTimes()
     return Echo.Setting("echoShowTimestamps") == true
 end
 
---- A pin's time for its tooltip: "12 Sep 21:04", or "" when there is no time.
+--- A pin's time for its tooltip: "12 Sep 21:04" (or "12 Sep 9:04 pm" on a 12-hour
+-- clock), or "" when there is no time.
 -- @param t number|nil
 -- @return string
 function View.PinTime(t)
     if type(t) ~= "number" or type(date) ~= "function" then return "" end
     local ok, stamp = pcall(date, "%d %b %H:%M", t)
-    return (ok and type(stamp) == "string") and stamp or ""
+    if not (ok and type(stamp) == "string") then return "" end
+    if View.Uses12HourClock() then
+        local day, hhmm = stamp:match("^(.-)(%d%d?:%d%d)$")
+        if day then stamp = day .. View.To12Hour(hhmm) end
+    end
+    return stamp
 end
 
 --- One line of pinned text for the pin strip: links shown as their names (the |H...|h

@@ -3841,6 +3841,69 @@ run(`
   S.Reset()
 `, 'conversation-timestamps');
 
+// --- 12-hour clock: echoClock, "24h" by default ------------------------------------------
+run(`
+  local V, S, K, C = HorizonSuite.Echo.View, HorizonSuite.Echo.Store, HorizonSuite.Echo.Stack, HorizonSuite.Echo.Card
+  local savedDefaults, savedGetDB = HorizonSuite.ECHO_DEFAULTS, HorizonSuite.GetDB
+  local db = {}
+  HorizonSuite.ECHO_DEFAULTS = { echoShowTimestamps = false, echoClock = "24h" }
+  HorizonSuite.GetDB = function(k, d) if db[k] ~= nil then return db[k] end return d end
+  local Lt = HorizonSuite.L
+  local savedAm, savedPm = rawget(Lt, "ECHO_TIME_AM"), rawget(Lt, "ECHO_TIME_PM")
+  rawset(Lt, "ECHO_TIME_AM", "am"); rawset(Lt, "ECHO_TIME_PM", "pm")
+
+  check("12h: afternoon", V.To12Hour("21:04") == "9:04 pm", V.To12Hour("21:04"))
+  check("12h: midnight is 12 am", V.To12Hour("00:30") == "12:30 am", V.To12Hour("00:30"))
+  check("12h: noon is 12 pm", V.To12Hour("12:00") == "12:00 pm", V.To12Hour("12:00"))
+  check("12h: morning keeps no leading zero", V.To12Hour("03:05") == "3:05 am", V.To12Hour("03:05"))
+  check("12h: 11:59 is still am", V.To12Hour("11:59") == "11:59 am", V.To12Hour("11:59"))
+  check("12h: not a time comes back as it was", V.To12Hour("soon") == "soon", V.To12Hour("soon"))
+
+  local savedDate = date
+  date = function(fmt) if fmt == "%H:%M" then return "15:05" end return "12 Sep 15:05" end
+  check("default: 24-hour feed time", V.FeedTime(1) == "15:05", V.FeedTime(1))
+  check("default: 24-hour pin time", V.PinTime(1) == "12 Sep 15:05", V.PinTime(1))
+  check("default: time column keeps its width", V.TimeWidth(40) == 40, V.TimeWidth(40))
+  db.echoClock = "12h"
+  check("12h: feed time", V.FeedTime(1) == "3:05 pm", V.FeedTime(1))
+  check("12h: pin time keeps its date", V.PinTime(1) == "12 Sep 3:05 pm", V.PinTime(1))
+  check("12h: time column widens", V.TimeWidth(40) == 40 + V.CLOCK_12H_EXTRA, V.TimeWidth(40))
+  check("12h: no time, no stamp", V.FeedTime(nil) == "", V.FeedTime(nil))
+
+  -- The stack and card show the 12-hour time and widen their time column.
+  S.Reset()
+  CreateFrame = STUB_CREATE_FRAME
+  db.echoShowTimestamps = true
+  S.Add({ convKey = "w:Brisa-Horizon", text = "hi", sender = "Brisa-Horizon", time = 102 })
+  S.Add({ convKey = "loot", text = "You receive loot: [Cloak].", feed = true, chatType = "LOOT", time = 104 })
+  K.Enable()
+  K.Open("w:Brisa-Horizon")
+  local times = K._frames().card.times
+  check("12h: a stack line shows the 12-hour time", times[1].shown and times[1].text == "3:05 pm", tostring(times[1].text))
+  local sp = times[1].points[#times[1].points]
+  check("12h: the stack's time sits in the wider column",
+    sp and sp[4] == -(K.FEED_TIME_WIDTH + V.CLOCK_12H_EXTRA), sp and tostring(sp[4]))
+  K.Hide()
+  K.Disable()
+
+  C.Enable()
+  local f = C._frames()
+  C.Show("w:Brisa-Horizon")
+  check("12h: a card bubble shows the 12-hour time", f.bubbles[1].time.text == "3:05 pm", tostring(f.bubbles[1].time.text))
+  C.Show("loot")
+  check("12h: a card feed line shows the 12-hour time", f.bubbles[1].time.text == "3:05 pm", tostring(f.bubbles[1].time.text))
+  local tp = f.bubbles[1].text.points[#f.bubbles[1].text.points]
+  check("12h: a card feed line's text clears the wider column",
+    tp and tp[4] == C.FEED_TIME_WIDTH + V.CLOCK_12H_EXTRA, tp and tostring(tp[4]))
+  C.Hide()
+  C.Disable()
+
+  date = savedDate
+  rawset(Lt, "ECHO_TIME_AM", savedAm); rawset(Lt, "ECHO_TIME_PM", savedPm)
+  HorizonSuite.ECHO_DEFAULTS, HorizonSuite.GetDB = savedDefaults, savedGetDB
+  S.Reset()
+`, 'clock-12h');
+
 // --- Card: a feed's lines use the space the reply box leaves -------------------------------
 run(`
   local S, C = HorizonSuite.Echo.Store, HorizonSuite.Echo.Card
