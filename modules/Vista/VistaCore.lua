@@ -822,14 +822,14 @@ local function CreateDecor()
 
     -- Primary line (zone name, or subzone in subzone-only mode)
     zoneShadow = zoneContainer:CreateFontString(nil, "BORDER")
-    zoneShadow:SetFont(G.ZoneFont(), G.ZoneSize(), "OUTLINE")
-    zoneShadow:SetTextColor(0, 0, 0, SHADOW_A)
+    zoneShadow:SetFont(G.ZoneFont(), G.ZoneSize(), addon.ResolveTextFlags("OUTLINE"))
+    zoneShadow:SetTextColor(0, 0, 0, addon.ResolveShadowAlpha(SHADOW_A))
     zoneShadow:SetJustifyH("CENTER")
     zoneShadow:SetPoint("TOPLEFT", zoneContainer, "TOPLEFT")
     zoneShadow:SetPoint("TOPRIGHT", zoneContainer, "TOPRIGHT")
 
     zoneText = zoneContainer:CreateFontString(nil, "OVERLAY")
-    zoneText:SetFont(G.ZoneFont(), G.ZoneSize(), "OUTLINE")
+    zoneText:SetFont(G.ZoneFont(), G.ZoneSize(), addon.ResolveTextFlags("OUTLINE"))
     zoneText:SetTextColor(unpack(ZONE_COLOR_DEFAULT))
     zoneText:SetJustifyH("CENTER")
     zoneText:SetPoint("TOPLEFT", zoneContainer, "TOPLEFT")
@@ -837,14 +837,14 @@ local function CreateDecor()
 
     -- Secondary line (subzone, only shown in "both" mode)
     local subZoneShadow = zoneContainer:CreateFontString(nil, "BORDER")
-    subZoneShadow:SetFont(G.ZoneFont(), G.ZoneSize(), "OUTLINE")
-    subZoneShadow:SetTextColor(0, 0, 0, SHADOW_A)
+    subZoneShadow:SetFont(G.ZoneFont(), G.ZoneSize(), addon.ResolveTextFlags("OUTLINE"))
+    subZoneShadow:SetTextColor(0, 0, 0, addon.ResolveShadowAlpha(SHADOW_A))
     subZoneShadow:SetJustifyH("CENTER")
     subZoneShadow:SetPoint("TOPLEFT", zoneText, "BOTTOMLEFT", 0, -2)
     subZoneShadow:SetPoint("TOPRIGHT", zoneText, "BOTTOMRIGHT", 0, -2)
 
     local subZoneText = zoneContainer:CreateFontString(nil, "OVERLAY")
-    subZoneText:SetFont(G.ZoneFont(), G.ZoneSize(), "OUTLINE")
+    subZoneText:SetFont(G.ZoneFont(), G.ZoneSize(), addon.ResolveTextFlags("OUTLINE"))
     subZoneText:SetTextColor(G.ZoneColor())
     subZoneText:SetJustifyH("CENTER")
     subZoneText:SetPoint("TOPLEFT", zoneText, "BOTTOMLEFT", 0, -2)
@@ -862,13 +862,13 @@ local function CreateDecor()
     MakeDraggable(diffContainer, "diff", "diff", "diff", G.DiffAnchors, Minimap)
 
     diffShadow = diffContainer:CreateFontString(nil, "BORDER")
-    diffShadow:SetFont(G.DiffFont(), G.DiffSize(), "OUTLINE")
-    diffShadow:SetTextColor(0, 0, 0, SHADOW_A)
+    diffShadow:SetFont(G.DiffFont(), G.DiffSize(), addon.ResolveTextFlags("OUTLINE"))
+    diffShadow:SetTextColor(0, 0, 0, addon.ResolveShadowAlpha(SHADOW_A))
     diffShadow:SetJustifyH("CENTER")
     diffShadow:SetAllPoints()
 
     diffText = diffContainer:CreateFontString(nil, "OVERLAY")
-    diffText:SetFont(G.DiffFont(), G.DiffSize(), "OUTLINE")
+    diffText:SetFont(G.DiffFont(), G.DiffSize(), addon.ResolveTextFlags("OUTLINE"))
     diffText:SetTextColor(G.DiffColor())
     diffText:SetJustifyH("CENTER")
     diffText:SetAllPoints()
@@ -886,13 +886,13 @@ local function CreateDecor()
     MakeDraggable(coordContainer, "coord", "coord", "coord", G.CoordAnchors, Minimap)
 
     coordShadow = coordContainer:CreateFontString(nil, "BORDER")
-    coordShadow:SetFont(G.CoordFont(), G.CoordSize(), "OUTLINE")
-    coordShadow:SetTextColor(0, 0, 0, SHADOW_A)
+    coordShadow:SetFont(G.CoordFont(), G.CoordSize(), addon.ResolveTextFlags("OUTLINE"))
+    coordShadow:SetTextColor(0, 0, 0, addon.ResolveShadowAlpha(SHADOW_A))
     coordShadow:SetJustifyH("RIGHT")
     coordShadow:SetAllPoints()
 
     coordText = coordContainer:CreateFontString(nil, "OVERLAY")
-    coordText:SetFont(G.CoordFont(), G.CoordSize(), "OUTLINE")
+    coordText:SetFont(G.CoordFont(), G.CoordSize(), addon.ResolveTextFlags("OUTLINE"))
     coordText:SetTextColor(unpack(COORD_COLOR_DEFAULT))
     coordText:SetJustifyH("RIGHT")
     coordText:SetAllPoints()
@@ -908,14 +908,14 @@ local function CreateDecor()
     MakeDraggable(timeContainer, "time", "time", "time", G.TimeAnchors, Minimap)
 
     timeShadow = timeContainer:CreateFontString(nil, "BORDER")
-    timeShadow:SetFont(G.TimeFont(), G.TimeSize(), "OUTLINE")
-    timeShadow:SetTextColor(0, 0, 0, SHADOW_A)
+    timeShadow:SetFont(G.TimeFont(), G.TimeSize(), addon.ResolveTextFlags("OUTLINE"))
+    timeShadow:SetTextColor(0, 0, 0, addon.ResolveShadowAlpha(SHADOW_A))
     timeShadow:SetJustifyH("LEFT")
     timeShadow:SetPoint("TOPLEFT", timeContainer, "TOPLEFT", TIME_PAD, 0)
     timeShadow:SetPoint("BOTTOMRIGHT", timeContainer, "BOTTOMRIGHT", -TIME_PAD, 0)
 
     timeText = timeContainer:CreateFontString(nil, "OVERLAY")
-    timeText:SetFont(G.TimeFont(), G.TimeSize(), "OUTLINE")
+    timeText:SetFont(G.TimeFont(), G.TimeSize(), addon.ResolveTextFlags("OUTLINE"))
     timeText:SetTextColor(unpack(COORD_COLOR_DEFAULT))
     timeText:SetJustifyH("LEFT")
     timeText:SetPoint("TOPLEFT", timeContainer, "TOPLEFT", TIME_PAD, 0)
@@ -985,12 +985,12 @@ local function CreateDecor()
         offsetX = offsetX or 0
         offsetY = offsetY or 0
         local sh = parent:CreateFontString(nil, "BORDER")
-        sh:SetFont(G.PerfFont(), G.PerfSize(), "OUTLINE")
-        sh:SetTextColor(0, 0, 0, SHADOW_A)
+        sh:SetFont(G.PerfFont(), G.PerfSize(), addon.ResolveTextFlags("OUTLINE"))
+        sh:SetTextColor(0, 0, 0, addon.ResolveShadowAlpha(SHADOW_A))
         sh:SetJustifyH("RIGHT")
         sh:SetPoint("RIGHT", relTo, relPoint, offsetX, offsetY)
         local tx = parent:CreateFontString(nil, "OVERLAY")
-        tx:SetFont(G.PerfFont(), G.PerfSize(), "OUTLINE")
+        tx:SetFont(G.PerfFont(), G.PerfSize(), addon.ResolveTextFlags("OUTLINE"))
         tx:SetJustifyH("RIGHT")
         tx:SetPoint("RIGHT", relTo, relPoint, offsetX, offsetY)
         return tx, sh
@@ -1114,7 +1114,7 @@ local function UpdateDifficultyText()
     end
     local r, g, b = G.DiffColorForName(diffName)
     diffText:SetTextColor(r, g, b)
-    diffShadow:SetTextColor(0, 0, 0, SHADOW_A)
+    diffShadow:SetTextColor(0, 0, 0, addon.ResolveShadowAlpha(SHADOW_A))
     diffText:SetText(diffName); diffShadow:SetText(diffName)
 end
 
@@ -4817,16 +4817,25 @@ local function ApplyOptions_TextDraggableLocks()
 end
 
 local function ApplyOptions_Texts(sz)
+    -- Black shadow copies behind each text: hidden by the global outlines and shadows switch.
+    local shadowA = addon.ResolveShadowAlpha(SHADOW_A)
+    local shadows = { zoneShadow, decor._zoneContainer and decor._zoneContainer._subZoneShadow,
+                      coordShadow, timeShadow, diffShadow,
+                      perf.num1Sh, perf.lbl1Sh, perf.num2Sh, perf.lbl2Sh }
+    for i = 1, 9 do  -- numeric: any entry can be nil
+        local sh = shadows[i]
+        if sh then sh:SetTextColor(0, 0, 0, shadowA) end
+    end
     if zoneText and decor._zoneContainer then
         local show = G.ShowZone()
         local fp, fs = G.ZoneFont(), G.ZoneSize()
-        zoneText:SetFont(fp, fs, "OUTLINE");  zoneShadow:SetFont(fp, fs, "OUTLINE")
+        zoneText:SetFont(fp, fs, addon.ResolveTextFlags("OUTLINE"));  zoneShadow:SetFont(fp, fs, addon.ResolveTextFlags("OUTLINE"))
         zoneText:SetTextColor(G.ZoneColor())
         zoneText:SetShown(show);  zoneShadow:SetShown(show)
         local subText   = decor._zoneContainer._subZoneText
         local subShadow = decor._zoneContainer._subZoneShadow
         if subText then
-            subText:SetFont(fp, fs, "OUTLINE");   subShadow:SetFont(fp, fs, "OUTLINE")
+            subText:SetFont(fp, fs, addon.ResolveTextFlags("OUTLINE"));   subShadow:SetFont(fp, fs, addon.ResolveTextFlags("OUTLINE"))
             subText:SetTextColor(G.ZoneColor())
         end
         decor._zoneContainer:SetShown(show);  decor._zoneContainer:SetWidth(sz)
@@ -4838,7 +4847,7 @@ local function ApplyOptions_Texts(sz)
     if coordText and decor._coordContainer then
         local show = G.ShowCoord()
         local fp, fs = G.CoordFont(), G.CoordSize()
-        coordText:SetFont(fp, fs, "OUTLINE"); coordShadow:SetFont(fp, fs, "OUTLINE")
+        coordText:SetFont(fp, fs, addon.ResolveTextFlags("OUTLINE")); coordShadow:SetFont(fp, fs, addon.ResolveTextFlags("OUTLINE"))
         coordText:SetTextColor(G.CoordColor())
         coordText:SetShown(show); coordShadow:SetShown(show)
         decor._coordContainer:SetShown(show)
@@ -4849,7 +4858,7 @@ local function ApplyOptions_Texts(sz)
     if timeText and decor._timeContainer then
         local show = G.ShowTime()
         local fp, fs = G.TimeFont(), G.TimeSize()
-        timeText:SetFont(fp, fs, "OUTLINE"); timeShadow:SetFont(fp, fs, "OUTLINE")
+        timeText:SetFont(fp, fs, addon.ResolveTextFlags("OUTLINE")); timeShadow:SetFont(fp, fs, addon.ResolveTextFlags("OUTLINE"))
         timeText:SetTextColor(G.TimeColor())
         timeText:SetShown(show); timeShadow:SetShown(show)
         decor._timeContainer:SetShown(show)
@@ -4860,10 +4869,10 @@ local function ApplyOptions_Texts(sz)
     if perf.num1 and decor._perfContainer then
         local show = G.ShowPerf()
         local fp, fs = G.PerfFont(), G.PerfSize()
-        perf.num1:SetFont(fp, fs, "OUTLINE"); perf.num1Sh:SetFont(fp, fs, "OUTLINE")
-        perf.lbl1:SetFont(fp, fs, "OUTLINE"); perf.lbl1Sh:SetFont(fp, fs, "OUTLINE")
-        perf.num2:SetFont(fp, fs, "OUTLINE"); perf.num2Sh:SetFont(fp, fs, "OUTLINE")
-        perf.lbl2:SetFont(fp, fs, "OUTLINE"); perf.lbl2Sh:SetFont(fp, fs, "OUTLINE")
+        perf.num1:SetFont(fp, fs, addon.ResolveTextFlags("OUTLINE")); perf.num1Sh:SetFont(fp, fs, addon.ResolveTextFlags("OUTLINE"))
+        perf.lbl1:SetFont(fp, fs, addon.ResolveTextFlags("OUTLINE")); perf.lbl1Sh:SetFont(fp, fs, addon.ResolveTextFlags("OUTLINE"))
+        perf.num2:SetFont(fp, fs, addon.ResolveTextFlags("OUTLINE")); perf.num2Sh:SetFont(fp, fs, addon.ResolveTextFlags("OUTLINE"))
+        perf.lbl2:SetFont(fp, fs, addon.ResolveTextFlags("OUTLINE")); perf.lbl2Sh:SetFont(fp, fs, addon.ResolveTextFlags("OUTLINE"))
         perf.lbl1:SetTextColor(G.PerfNumColor())
         perf.lbl2:SetTextColor(G.PerfNumColor())
         if Vista.ApplyPerfNumericColors then Vista.ApplyPerfNumericColors() end
@@ -4881,7 +4890,7 @@ local function ApplyOptions_Texts(sz)
     end
     if diffText and decor._diffContainer then
         local fp, fs = G.DiffFont(), G.DiffSize()
-        diffText:SetFont(fp, fs, "OUTLINE"); diffShadow:SetFont(fp, fs, "OUTLINE")
+        diffText:SetFont(fp, fs, addon.ResolveTextFlags("OUTLINE")); diffShadow:SetFont(fp, fs, addon.ResolveTextFlags("OUTLINE"))
         diffText:SetWidth(sz); diffShadow:SetWidth(sz)
         decor._diffContainer:SetWidth(sz)
         local dAp, dRp = G.DiffAnchors()
