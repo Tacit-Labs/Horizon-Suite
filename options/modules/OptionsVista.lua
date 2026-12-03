@@ -94,6 +94,7 @@ local categories = {
               set = function(v) setDB("vistaAutoZoom", clamp(v, "vistaAutoZoom")) end },
             Section(L["VISTA_MAP_PIN"], { page = "general", card = "behaviour" }),
             Toggle(L["VISTA_CTRL_CLICK_PIN"], L["VISTA_CTRL_CLICK_PIN_DESC"], "vistaCtrlClickPin", D.vistaCtrlClickPin),
+            Toggle(L["VISTA_SHIFT_CLICK_PIN_LINK"], L["VISTA_SHIFT_CLICK_PIN_LINK_DESC"], "vistaShiftClickPinLink", D.vistaShiftClickPinLink),
         },
     },
     {

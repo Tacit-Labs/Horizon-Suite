@@ -90,6 +90,34 @@ check("past every map is refused", select(2, P.ResolveTarget(api(), 0, 99999)), 
 check("no player position is refused", select(2, P.ResolveTarget(api({ noPos = true }), 0, 0)), "noposition")
 check("no player map is refused", select(2, P.ResolveTarget(api({ map = false }), 0, 0)), "nomap")
 
+-- Pin on the minimap (Shift-click to link, #627): yards back to an offset, and the player-to-pin yards.
+local function off(...) local x, y, rim = P.YardsToOffset(...); return r1(x) .. "," .. r1(y) .. "," .. tostring(rim) end
+check("pin 100 yd east shows half-way right", off(0, 100, 128, 200, false, nil, false), "64.0,0.0,false")
+check("pin 200 yd north shows at the top edge", off(200, 0, 128, 200, false, nil, false), "0.0,128.0,false")
+check("rotating, facing west, pin to the west shows up", off(0, -100, 128, 200, true, PI / 2, false), "0.0,64.0,false")
+check("rotating, facing west, pin to the north shows right", off(100, 0, 128, 200, true, PI / 2, false), "64.0,0.0,false")
+check("rotating, facing south, pin to the west shows right", off(0, -100, 128, 200, true, PI, false), "64.0,0.0,false")
+check("square map: far pin sits on the edge", off(0, 1000, 128, 200, false, nil, false), "128.0,0.0,true")
+check("square map: far corner pin sits in the corner", off(1000, 1000, 128, 200, false, nil, false), "128.0,128.0,true")
+check("round map: far diagonal pin sits on the circle", off(1000, 1000, 128, 200, false, nil, true), "90.5,90.5,true")
+check("round map: corner pin inside the square but past the circle is pulled in", off(180, 180, 128, 200, false, nil, true), "90.5,90.5,true")
+check("rotating with no facing is refused", select(2, P.YardsToOffset(0, 10, 128, 200, true, nil, false)), "nofacing")
+local function roundtrip(dx, dy, rot, face, circ)
+  local n, e = P.OffsetToYards(dx, dy, 128, 200, rot, face, circ)
+  local x, y = P.YardsToOffset(n, e, 128, 200, rot, face, circ)
+  return r1(x) .. "," .. r1(y)
+end
+check("click to yards and back lands on the click", roundtrip(37, -81, true, 2.1, false), "37.0,-81.0")
+check("click to yards and back, north-up round map", roundtrip(-50, 60, false, nil, true), "-50.0,60.0")
+local function yto(a, id, x, y) local n, e = P.YardsTo(a, id, x, y); return r1(n) .. "," .. r1(e) end
+check("pin north-east of the player", yto(api(), 100, 0.6, 0.4), "100.0,100.0")
+check("pin on the parent map", yto(api(), 50, 0.675, 0.625), "0.0,700.0")
+check("pin south-west of the player", yto(api(), 100, 0.25, 0.75), "-250.0,-250.0")
+check("no pin position is refused", select(2, P.YardsTo(api(), 100, nil, 0.5)), "nopin")
+local other = api(); local wf = other.worldFromMap
+other.worldFromMap = function(id, x, y) local c, wx, wy = wf(id, x, y); if id == 50 then c = 2 end return c, wx, wy end
+check("pin on another continent is refused", select(2, P.YardsTo(other, 50, 0.5, 0.5)), "elsewhere")
+
 return table.concat(out, "\\n")
 `;
 
