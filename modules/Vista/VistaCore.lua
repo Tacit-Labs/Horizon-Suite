@@ -662,6 +662,7 @@ local function SetupMinimap()
     ApplyMapIconScale()
     Minimap:Show()
     if Vista.ApplyClusterOpacity then Vista.ApplyClusterOpacity(true) end
+    Vista.RequestMinimapRedraw("setup")
 end
 
 -- ============================================================================
@@ -4788,12 +4789,13 @@ local function ApplyOptions_Minimap()
     local mapScale = sz / MINIMAP_BASE_SIZE
     Minimap:SetSize(MINIMAP_BASE_SIZE, MINIMAP_BASE_SIZE)
     Minimap:SetMaskTexture(G.Circular() and G.MaskCircular or G.MaskSquare)
-    pcall(function() local z = Minimap:GetZoom(); if z then Minimap:SetZoom(z) end end)
     local vistaScale  = DB("vistaScale", 1.0) or 1.0
     local moduleScale = (addon.GetModuleScale and addon.GetModuleScale("vista")) or 1
     proxy.SetScale(Minimap, vistaScale * moduleScale * mapScale)
     ApplyMapIconScale()
     ApplyBorderTextures()
+    -- Size, mask and scale all discard the drawn terrain; redraw once they have all been set.
+    Vista.RequestMinimapRedraw("options")
 end
 
 -- Movable state for zone/coord/time/perf/diff only (used by full ApplyOptions_Texts and lightweight lock toggles).
@@ -5209,6 +5211,54 @@ function Vista.Init()
         end
     end)
 
+    -- Minimap redraw (#589): the terrain goes black whenever the map's size, scale or mask
+    -- changes, or it is shown again, until the zoom changes. See VistaRedraw.lua.
+    if not Vista._minimapRedraw and Vista.CreateMinimapRedrawer then
+        Vista._minimapRedraw = Vista.CreateMinimapRedrawer(Minimap,
+            function(fn) C_Timer.After(0, fn) end,
+            function(msg) addon.Log.debug("vista", msg) end)
+    end
+    if hooksecurefunc and not Vista._redrawHooked then
+        Vista._redrawHooked = true
+        Minimap:HookScript("OnShow", function()
+            if addon:IsModuleEnabled("vista") then Vista.RequestMinimapRedraw("shown") end
+        end)
+        -- Someone else (Blizzard's minimap layout, another addon) resizing the map: put Vista's
+        -- size back, then redraw. Vista's own size changes come through here too.
+        local function onResize(what)
+            return function()
+                if not addon:IsModuleEnabled("vista") then return end
+                local w, h = Minimap:GetSize()
+                if w ~= MINIMAP_BASE_SIZE or h ~= MINIMAP_BASE_SIZE then
+                    proxy.SetSize(Minimap, MINIMAP_BASE_SIZE, MINIMAP_BASE_SIZE)
+                end
+                Vista.RequestMinimapRedraw(what)
+            end
+        end
+        hooksecurefunc(Minimap, "SetSize", onResize("size"))
+        hooksecurefunc(Minimap, "SetWidth", onResize("width"))
+        hooksecurefunc(Minimap, "SetHeight", onResize("height"))
+        -- Vista sets its scale through proxy.SetScale, which skips this hook, so anything
+        -- arriving here came from outside: put Vista's scale back (ApplyScale asks for the redraw).
+        hooksecurefunc(Minimap, "SetScale", function()
+            if addon:IsModuleEnabled("vista") then Vista.ApplyScale() end
+        end)
+        if Minimap.SetMaskTexture then
+            -- fixingMask stops a tug of war with another addon that also puts its own mask back.
+            local fixingMask = false
+            hooksecurefunc(Minimap, "SetMaskTexture", function(_, tex)
+                if fixingMask or not addon:IsModuleEnabled("vista") then return end
+                local want = G.Circular() and G.MaskCircular or G.MaskSquare
+                if tex ~= want then
+                    fixingMask = true
+                    pcall(Minimap.SetMaskTexture, Minimap, want)
+                    fixingMask = false
+                end
+                Vista.RequestMinimapRedraw("mask")
+            end)
+        end
+    end
+
     eventFrame = CreateFrame("Frame")
     eventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
     eventFrame:RegisterEvent("ZONE_CHANGED")
@@ -5226,6 +5276,8 @@ function Vista.Init()
     pcall(function() eventFrame:RegisterEvent("CRAFTINGORDERS_UPDATE_ORDER_COUNT") end)
     pcall(function() eventFrame:RegisterEvent("EDIT_MODE_LAYOUTS_UPDATED") end)
     pcall(function() eventFrame:RegisterEvent("CVAR_UPDATE") end)
+    pcall(function() eventFrame:RegisterEvent("DISPLAY_SIZE_CHANGED") end)
+    pcall(function() eventFrame:RegisterEvent("UI_SCALE_CHANGED") end)
 
     eventFrame:SetScript("OnEvent", function(_, event, arg1)
         if event == "ADDON_LOADED" then
@@ -5242,7 +5294,14 @@ function Vista.Init()
             C_Timer.After(0, Vista.ApplyRotateMinimap)
             return
         end
+        if event == "DISPLAY_SIZE_CHANGED" or event == "UI_SCALE_CHANGED" then
+            Vista.RequestMinimapRedraw(event)
+            return
+        end
         if event == "CVAR_UPDATE" then
+            if type(arg1) == "string" and arg1:lower() == "rotateminimap" then
+                Vista.RequestMinimapRedraw("rotate")
+            end
             -- Keep the profile in step when rotation is changed outside Horizon (key binding,
             -- Edit Mode). Ignore our own writes and the login window, when Edit Mode resets it.
             if rotateApplying or not rotateSettled then return end
@@ -5255,6 +5314,7 @@ function Vista.Init()
             return
         end
         if event == "PLAYER_ENTERING_WORLD" then
+            Vista.RequestMinimapRedraw("entering world")
             Vista.ApplyRotateMinimap()
             if not rotateSettled then
                 C_Timer.After(3.0, function()
@@ -5271,6 +5331,7 @@ function Vista.Init()
             reStrip()
             C_Timer.After(2.0, function()
                 reStrip()
+                Vista.RequestMinimapRedraw("entering world +2s")
                 CollectMinimapButtons()
                 CreateLandingPageAnchor()
                 SyncCraftingOrderFromNative()
@@ -5290,6 +5351,8 @@ function Vista.Init()
             end)
         elseif event == "ZONE_CHANGED" or event == "ZONE_CHANGED_NEW_AREA" or event == "ZONE_CHANGED_INDOORS" then
             UpdateZoneText(); UpdateDifficultyText()
+            -- Indoors/outdoors swaps the minimap's zoom set and terrain source.
+            if event ~= "ZONE_CHANGED" then Vista.RequestMinimapRedraw(event) end
         elseif event == "UPDATE_INSTANCE_INFO" then
             UpdateDifficultyText()
         elseif event == "UPDATE_PENDING_MAIL" then
@@ -5351,6 +5414,7 @@ function Vista.ApplyScale()
     local moduleScale = (addon.GetModuleScale and addon.GetModuleScale("vista")) or 1
     local mapScale = GetMapSize() / MINIMAP_BASE_SIZE
     proxy.SetScale(Minimap, scale * moduleScale * mapScale)
+    Vista.RequestMinimapRedraw("scale")
 end
 
 -- Convert PascalCase / camelCase to a human-readable string.
