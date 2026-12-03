@@ -294,6 +294,7 @@ addon.FOCUS_DEFAULTS = {
     rareNavArrowSize          = 14,
     rs_killFadeDelay          = 5,
     sd_killFadeDelay          = 5,
+    focusSpokenQuestMenu      = true,
     rareAddedSound            = true,
     rareAddedSoundChoice      = "default",
     rareAddedSoundVolume      = 100,
