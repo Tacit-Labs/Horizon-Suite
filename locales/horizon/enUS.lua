@@ -2153,6 +2153,8 @@ L["VISTA_SECONDS_AFTER_ZOOMING_BEFORE_AUTO_ZOOM"]             = "Seconds before 
 L["VISTA_MAP_PIN"]                                           = "Map pin"
 L["VISTA_CTRL_CLICK_PIN"]                                      = "Ctrl-click to place map pin"
 L["VISTA_CTRL_CLICK_PIN_DESC"]                                 = "Hold Ctrl and click the minimap to drop a map pin there, as on the world map. The pin is tracked, so its arrow points the way. Ctrl-click again to move it."
+L["VISTA_SHIFT_CLICK_PIN_LINK"]                                = "Shift-click pin to link in chat"
+L["VISTA_SHIFT_CLICK_PIN_LINK_DESC"]                           = "Hold Shift and click the map pin on the minimap to put its link in chat, as on the world map."
 L["VISTA_MAP_PIN_CANNOT_PLACE"]                                = "A map pin can't be placed there."
 
 -- =====================================================================

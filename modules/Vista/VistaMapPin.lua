@@ -18,6 +18,13 @@
 
     Clicks reach us through a transparent button over the minimap that takes the mouse only while
     Ctrl is held, so ordinary clicks still ping, and the Minimap's own scripts are never replaced.
+
+    Shift-click the pin to link it in chat (vistaShiftClickPinLink, #627)
+    The game draws the map pin on the minimap itself, so there is no frame to click. While Shift is
+    held and a pin exists, a small invisible button is kept over the spot where the game draws it
+    (the same maths run backwards, clamped to the rim when the pin is out of view, as the game
+    shows it there). Shift-clicking it puts the pin's chat link in the chat box, as Shift-clicking
+    the pin on the world map does. Away from the pin, Shift-clicks reach the minimap as before.
 ]]
 
 local addon = _G.HorizonSuite
@@ -98,6 +105,61 @@ function MapPin.ResolveTarget(api, north, east)
         id = api.parentOf(id)
     end
     return nil, "offmap"
+end
+
+--- Turn yards north and east of the player into an offset on the minimap: OffsetToYards backwards.
+-- A point past the view radius is pulled in to the rim along the same line, where the game draws it.
+-- @param north number yards north of the player
+-- @param east number yards east of the player
+-- @param half number half the minimap's width in minimap units
+-- @param radius number view radius in yards
+-- @param rotate boolean Rotate Minimap is on
+-- @param facing number|nil GetPlayerFacing()
+-- @param circular boolean the minimap is round
+-- @return number|nil dx, number dy, boolean onRim; or nil and a reason
+function MapPin.YardsToOffset(north, east, half, radius, rotate, facing, circular)
+    if type(north) ~= "number" or type(east) ~= "number" then return nil, "noyards" end
+    if type(half) ~= "number" or half <= 0 then return nil, "nosize" end
+    if type(radius) ~= "number" or radius <= 0 then return nil, "noradius" end
+    local ux, uy = east, north
+    if rotate then
+        if type(facing) ~= "number" then return nil, "nofacing" end
+        local c, s = math.cos(facing), math.sin(facing)
+        ux = east * c + north * s
+        uy = north * c - east * s
+    end
+    local dx, dy = ux / radius * half, uy / radius * half
+    local reach
+    if circular then
+        reach = math.sqrt(dx * dx + dy * dy)
+    else
+        reach = math.max(math.abs(dx), math.abs(dy))
+    end
+    if reach > half then
+        dx, dy = dx * half / reach, dy * half / reach
+        return dx, dy, true
+    end
+    return dx, dy, false
+end
+
+--- Yards north and east from the player to a map position (the map pin).
+-- @param api table as for ResolveTarget (mapForPlayer, playerMapPos, worldFromMap)
+-- @param mapID number the pin's map
+-- @param x number the pin's map x (0-1)
+-- @param y number the pin's map y (0-1)
+-- @return number|nil north, number east; or nil and a reason
+function MapPin.YardsTo(api, mapID, x, y)
+    if not mapID or type(x) ~= "number" or type(y) ~= "number" then return nil, "nopin" end
+    local playerMap = api.mapForPlayer()
+    if not playerMap then return nil, "nomap" end
+    local px, py = api.playerMapPos(playerMap)
+    if type(px) ~= "number" or type(py) ~= "number" then return nil, "noposition" end
+    local pc, pwx, pwy = api.worldFromMap(playerMap, px, py)
+    local tc, twx, twy = api.worldFromMap(mapID, x, y)
+    if not pc or not tc or type(pwx) ~= "number" or type(twx) ~= "number" then return nil, "noworld" end
+    if pc ~= tc then return nil, "elsewhere" end
+    -- World x grows to the north, world y grows to the west.
+    return twx - pwx, pwy - twy
 end
 
 -- ============================================================================
@@ -199,6 +261,83 @@ function Vista.PlaceMinimapPinAtCursor()
     return true
 end
 
+local function LinkEnabled()
+    if not addon:IsModuleEnabled("vista") then return false end
+    local D = addon.VISTA_DEFAULTS
+    local default = not D or D.vistaShiftClickPinLink ~= false
+    return addon.GetDB and addon.GetDB("vistaShiftClickPinLink", default) and true or false
+end
+
+--- Put a chat link in the chat box, opening it if needed (shared with Focus when it is loaded).
+local function InsertChatLink(link)
+    if type(link) ~= "string" or link == "" then return false end
+    if addon.FocusInsertLinkIntoChat then addon.FocusInsertLinkIntoChat(link); return true end
+    if ChatFrameUtil and ChatFrameUtil.InsertLink then
+        if not (ChatFrameUtil.GetActiveWindow and ChatFrameUtil.GetActiveWindow()) and ChatFrame_OpenChat then
+            pcall(ChatFrame_OpenChat, "")
+        end
+        return ChatFrameUtil.InsertLink(link) and true or false
+    end
+    if ChatEdit_InsertLink then return ChatEdit_InsertLink(link) and true or false end
+    return false
+end
+
+--- Put the current map pin's chat link in the chat box. Returns true when a link was inserted.
+function Vista.LinkMinimapPin()
+    if not (C_Map and C_Map.HasUserWaypoint and C_Map.GetUserWaypointHyperlink) then return false end
+    if not C_Map.HasUserWaypoint() then return false end
+    local ok, link = pcall(C_Map.GetUserWaypointHyperlink)
+    if not ok or not link then return false end
+    return InsertChatLink(link)
+end
+
+--- Where the game draws the map pin on the minimap, as an offset from its centre in minimap units.
+-- @return number|nil dx, number dy
+local function PinOffset()
+    if not (C_Map and C_Map.HasUserWaypoint and C_Map.GetUserWaypoint) then return nil end
+    if not C_Map.HasUserWaypoint() then return nil end
+    local point = C_Map.GetUserWaypoint()
+    if not point or not point.uiMapID or not point.position then return nil end
+    local px, py = point.position:GetXY()
+    local ok, north, east = pcall(MapPin.YardsTo, gameApi, point.uiMapID, px, py)
+    if not ok or not north then return nil end
+    local half = (Minimap:GetWidth() or 0) / 2
+    local facing = GetPlayerFacing and GetPlayerFacing() or nil
+    local circular = addon.GetDB and addon.GetDB("vistaCircular", false) and true or false
+    return MapPin.YardsToOffset(north, east, half, ViewRadius(), IsRotating(), facing, circular)
+end
+
+-- Size of the Shift-click target over the pin, in minimap units (the minimap frame is 256 across).
+local LINK_TARGET_SIZE = 24
+local LINK_REFRESH = 0.05
+
+local linker
+local linkerElapsed = 0
+
+local function PlaceLinker()
+    local dx, dy = PinOffset()
+    if not dx then linker:Hide(); return end
+    linker:ClearAllPoints()
+    linker:SetPoint("CENTER", Minimap, "CENTER", dx, dy)
+    linker:Show()
+end
+
+local function UpdateLinker()
+    if not linker then return end
+    if LinkEnabled() and IsShiftKeyDown() and not IsControlKeyDown() then
+        linkerElapsed = LINK_REFRESH
+        if not linker.watching then
+            linker.watching = true
+            linker.driver:Show()
+        end
+        PlaceLinker()
+    else
+        linker.watching = false
+        linker.driver:Hide()
+        linker:Hide()
+    end
+end
+
 local catcher
 
 local function UpdateCatcher()
@@ -221,5 +360,26 @@ function Vista.SetupMinimapPin()
     end)
     catcher:SetScript("OnEnter", UpdateCatcher)
     catcher:RegisterEvent("MODIFIER_STATE_CHANGED")
-    catcher:SetScript("OnEvent", UpdateCatcher)
+    catcher:SetScript("OnEvent", function() UpdateCatcher(); UpdateLinker() end)
+
+    -- Shift-click target over the map pin. Shown only while Shift is held and a pin exists.
+    linker = CreateFrame("Button", nil, Minimap)
+    linker:SetSize(LINK_TARGET_SIZE, LINK_TARGET_SIZE)
+    linker:SetFrameLevel((Minimap:GetFrameLevel() or 2) + 2)
+    linker:RegisterForClicks("LeftButtonUp")
+    linker:Hide()
+    linker:SetScript("OnClick", function()
+        if not IsShiftKeyDown() or not LinkEnabled() then UpdateLinker(); return end
+        Vista.LinkMinimapPin()
+    end)
+    -- A separate frame drives the refresh so the target follows the pin while the player moves.
+    linker.driver = CreateFrame("Frame", nil, Minimap)
+    linker.driver:Hide()
+    linker.driver:SetScript("OnUpdate", function(_, elapsed)
+        linkerElapsed = linkerElapsed - elapsed
+        if linkerElapsed > 0 then return end
+        linkerElapsed = LINK_REFRESH
+        if not IsShiftKeyDown() then UpdateLinker(); return end
+        PlaceLinker()
+    end)
 end
