@@ -167,12 +167,19 @@ local function BuildCombinedRaceClassLine(trp3d, classCol, unitToken, wowFallbac
         useCustomColor = trp3d.customColorR and ShowTRP3CustomColor()
     elseif wowFallback then
         usedWowIdentity = true
-        racePart = wowFallback.race  or ""
-        rawClass  = wowFallback.class or ""
+        -- In Forever battlegrounds (and Midnight PvP) the client hands back race and
+        -- class as secret strings, which addon code may not compare (#587). Launder
+        -- each field; a secret one becomes "" and Blizzard's own line keeps it.
+        local plain = Insight.SafePlainString
+        racePart = plain(wowFallback.race)  or ""
+        rawClass = plain(wowFallback.class) or ""
+        local spec = plain(wowFallback.spec)
+        -- Nothing readable: draw no line, so the native race/class line stays as is.
+        if racePart == "" and rawClass == "" then return "" end
         -- Only the WoW class carries a spec; a TRP3 custom class is roleplay
         -- fiction and must not be prefixed with one.
-        if rawClass ~= "" and wowFallback.spec and wowFallback.spec ~= "" then
-            rawClass = wowFallback.spec .. " " .. rawClass
+        if rawClass ~= "" and spec then
+            rawClass = spec .. " " .. rawClass
         end
     else
         return ""
@@ -195,11 +202,18 @@ local function BuildCombinedRaceClassLine(trp3d, classCol, unitToken, wowFallbac
             classPart = rawClass
         end
     end
+    -- UnitLevel can be secret too; the comparison inside the pcall throws on a
+    -- secret number, leaving level nil and the line without a level.
     local level = nil
-    if unitToken then pcall(function() level = UnitLevel(unitToken) end) end
+    if unitToken then
+        pcall(function()
+            local l = UnitLevel(unitToken)
+            if type(l) == "number" and l > 0 then level = l end
+        end)
+    end
     local line = racePart
     if classPart ~= "" then line = line .. (racePart ~= "" and " " or "") .. classPart end
-    if level and level > 0 then
+    if level then
         local levelText = tostring(level)
         if unitToken then levelText = Insight.ColorizeHex(levelText, Insight.GetLevelDifficultyHex(unitToken, level)) end
         line = line .. "  Level " .. levelText
@@ -208,6 +222,7 @@ local function BuildCombinedRaceClassLine(trp3d, classCol, unitToken, wowFallbac
     if usedWowIdentity then line = line .. RoleTagMarkup(wowFallback.role) end
     return line
 end
+Insight.BuildCombinedRaceClassLine = BuildCombinedRaceClassLine  -- also for tools/test_insight_logic.js
 local function ShowTRP3Currently()   return addon.GetDB("insightTRP3Currently",   true) end
 local function ShowTRP3Icon()        return addon.GetDB("insightTRP3Icon",        true) end
 local function ShowTRP3()           return addon.GetDB("insightTRP3Enabled",     true) end
@@ -360,14 +375,22 @@ end
 
 local function RaceIconMarkup(unit, size)
     if not ShowRaceIcons() then return "" end
-    local raceName, raceFile, sex
+    local raceFile, sex
     pcall(function()
-        local localizedName, fileName = UnitRace(unit)
-        raceName = localizedName
+        local _, fileName = UnitRace(unit)
         raceFile = fileName
         sex = UnitSex(unit)
     end)
-    local visage = raceFile == "Dracthyr" and IsDracthyrInVisageForm(unit)
+    -- Both can be secret in Forever battlegrounds; comparing either would throw.
+    -- A secret race file draws no icon; a secret sex picks the default gender.
+    raceFile = Insight.SafePlainString(raceFile)
+    if not raceFile then return "" end
+    if not pcall(function() return sex == 3 end) then sex = nil end
+    -- The aura probe can answer with a secret boolean; only a plain literal escapes.
+    local visage = false
+    if raceFile == "Dracthyr" then
+        pcall(function() if IsDracthyrInVisageForm(unit) then visage = true end end)
+    end
     local slug
     if visage then
         local gender = (sex == 3) and "female" or "male"
@@ -379,6 +402,7 @@ local function RaceIconMarkup(unit, size)
     size = tonumber(size) or 14
     return "|T" .. RACE_ICON_PATH_PREFIX .. slug .. ".tga:" .. size .. ":" .. size .. ":0:0|t "
 end
+Insight.RaceIconMarkup = RaceIconMarkup  -- also for tools/test_insight_logic.js
 
 local function ShowIlvl()
     local mode = GetInsightDisplayMode("insightItemLevelMode", "insightShowIlvl")
@@ -671,6 +695,36 @@ end
 -- Expose for sibling Insight tooltip files (e.g. NPC targeting) that need to
 -- launder a possibly-secret string before display.
 Insight.SafePlainString = SafePlainString
+
+-- Read a player's class as plain values the tooltip code may compare and concatenate.
+-- UnitClass returns secret strings in Forever battlegrounds and Midnight PvP (#587).
+-- The localized name comes from LOCALIZED_CLASS_NAMES_MALE keyed by the class token
+-- where possible, since that table's strings are always plain; otherwise the
+-- laundered UnitClass name. Nothing secret is ever returned: a field the client
+-- keeps secret comes back nil, and the caller leaves Blizzard's own text for it.
+-- @param unit string Unit token
+-- @return string|nil className  Localized class name ("Death Knight")
+-- @return string|nil classFile  Class token ("DEATHKNIGHT")
+-- @return table|nil  classColor {r,g,b} from C_ClassColor, only for a plain token
+local function ReadPlayerClass(unit)
+    local rawName, rawFile
+    pcall(function() rawName, rawFile = UnitClass(unit) end)
+    local classFile = SafePlainString(rawFile)
+    local className
+    if classFile and LOCALIZED_CLASS_NAMES_MALE then
+        pcall(function()
+            local name = LOCALIZED_CLASS_NAMES_MALE[classFile]
+            if type(name) == "string" and name ~= "" then className = name end
+        end)
+    end
+    className = className or SafePlainString(rawName)
+    local classColor
+    if classFile and C_ClassColor and C_ClassColor.GetClassColor then
+        pcall(function() classColor = C_ClassColor.GetClassColor(classFile) end)
+    end
+    return className, classFile, classColor
+end
+Insight.ReadPlayerClass = ReadPlayerClass
 
 local function GetSafeGuildInfo(unit)
     local guildName, guildRankName, guildRealm
@@ -1359,25 +1413,8 @@ function Insight.ProcessPlayerTooltip(unit, tooltip)
 
     Insight.CaptureLineDebug(unit, tooltip)
 
-    local className, classFile, classColor
-    pcall(function()
-        className, classFile = UnitClass(unit)
-        classColor = classFile and C_ClassColor and C_ClassColor.GetClassColor(classFile)
-    end)
-    -- className from UnitClass is a tainted (secret) string in TWW Midnight — it cannot be
-    -- passed to Lua string functions (find, gsub, etc.) without erroring.  Get an equivalent
-    -- plain Lua string from the global lookup table instead, keyed by classFile which is the
-    -- non-tainted uppercase token (e.g. "DEATHKNIGHT").  Falls back to className if the lookup
-    -- fails so this is a no-op on older clients where taint is not an issue.
-    local classNameSafe = className  -- pre-TWW fallback
-    pcall(function()
-        if classFile and LOCALIZED_CLASS_NAMES_MALE then
-            local safe = LOCALIZED_CLASS_NAMES_MALE[classFile]
-            if type(safe) == "string" and safe ~= "" then
-                classNameSafe = safe
-            end
-        end
-    end)
+    -- Plain class name and token, or nil for each one the client keeps secret.
+    local classNameSafe, classFile, classColor = ReadPlayerClass(unit)
     local guildName, guildRankName, guildRealm = GetSafeGuildInfo(unit)
     local trp3Data = ShowTRP3() and Insight.GetTRP3PlayerData(unit) or nil
     if classColor then
@@ -1418,8 +1455,11 @@ function Insight.ProcessPlayerTooltip(unit, tooltip)
     local ttName = tooltip:GetName()
     local nameLeft = ttName and _G[ttName .. "TextLeft1"]
     if nameLeft then
-        local faction = UnitFactionGroup(unit)
-        local icon    = ShowIcons() and (Insight.FACTION_ICONS[faction] or "") or ""
+        -- Faction can be secret in battlegrounds; a secret one gets no icon or colour.
+        local faction
+        pcall(function() faction = UnitFactionGroup(unit) end)
+        faction = SafePlainString(faction)
+        local icon    = ShowIcons() and (faction and Insight.FACTION_ICONS[faction] or "") or ""
         local displayText
         local nameR, nameG, nameB
         local nameModeRaw = addon.GetDB("insightPlayerNameColor", "faction")
@@ -1431,7 +1471,7 @@ function Insight.ProcessPlayerTooltip(unit, tooltip)
             end
         end
         if not nameR then
-            local fc = Insight.FACTION_COLORS[faction]
+            local fc = faction and Insight.FACTION_COLORS[faction]
             nameR = (fc and fc[1]) or (classColor and classColor.r) or 1
             nameG = (fc and fc[2]) or (classColor and classColor.g) or 1
             nameB = (fc and fc[3]) or (classColor and classColor.b) or 1
