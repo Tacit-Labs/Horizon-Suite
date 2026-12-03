@@ -9,6 +9,8 @@ local addon = _G.HorizonSuite
 local HEIGHT_SNAP_THRESHOLD   = 0.5
 local DRIFT_THRESHOLD        = 0.1
 local FLASH_ALPHA_BY_INTENSITY = { subtle = 0.12, medium = 0.22, strong = 0.35 }
+-- Shared fallback so the per-frame animation tick does not build a new table (#590).
+local DEFAULT_FLASH_COLOR = { 1, 1, 1 }
 local GROUP_COLLAPSE_TIMEOUT = 2
 
 local anim = addon.FOCUS_ANIM or { dur = 0.4, stagger = 0.05, slideInX = 20, slideOutX = 20, driftOutY = 10 }
@@ -456,7 +458,7 @@ local function UpdateEntryAnimations(dt, useAnim)
     local flashIntensity = addon.GetDB("objectiveProgressFlashIntensity", "subtle")
     local flashAlphaMax = FLASH_ALPHA_BY_INTENSITY[flashIntensity] or FLASH_ALPHA_BY_INTENSITY.subtle
     local flashColor = addon.GetDB("objectiveProgressFlashColor", nil)
-    if not flashColor or #flashColor < 3 then flashColor = { 1, 1, 1 } end
+    if not flashColor or #flashColor < 3 then flashColor = DEFAULT_FLASH_COLOR end
     for i = 1, addon.POOL_SIZE do
         local e = pool[i]
         local state = e.animState

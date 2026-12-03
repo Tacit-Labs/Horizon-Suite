@@ -334,26 +334,30 @@ local function ExecuteQuestUpdate(questID, isBlindUpdate, source, isRetry, isCac
     local stripped = Strip(msg)
     local normalized = NormalizeQuestUpdateText(stripped)
 
-    DbgWQ("ExecuteQuestUpdate trace questID=", questID, "source=", tostring(source), "isRetry=", tostring(isRetry), "isCacheMatchRetry=", tostring(isCacheMatchRetry), "isBlind=", tostring(isBlindUpdate), "isNew=", tostring(isNew))
-    DbgWQ("ExecuteQuestUpdate objKey=", objKey)
-    if oldState and type(oldState) == "table" then
-        local maxCount = math.max(#oldState, #state)
-        for i = 1, maxCount do
-            local oldO = oldState[i]
-            local newO = state[i]
-            local os = oldO and ("text=" .. tostring(oldO.text) .. " fin=" .. tostring(oldO.finished) .. " nf=" .. tostring(oldO.numFulfilled) .. " nr=" .. tostring(oldO.numRequired)) or "(nil)"
-            local ns = newO and ("text=" .. tostring(newO.text) .. " fin=" .. tostring(newO.finished) .. " nf=" .. tostring(newO.numFulfilled) .. " nr=" .. tostring(newO.numRequired)) or "(nil)"
-            DbgWQ(" ExecuteQuestUpdate obj", i, "old", os, "new", ns)
-        end
-    else
-        for i = 1, #state do
-            local newO = state[i]
-            if newO then
-                DbgWQ(" ExecuteQuestUpdate obj", i, "old", "(none)", "new", "text=" .. tostring(newO.text) .. " fin=" .. tostring(newO.finished) .. " nf=" .. tostring(newO.numFulfilled) .. " nr=" .. tostring(newO.numRequired))
+    -- The per-objective trace below builds strings before DbgWQ can drop them, so only
+    -- build it while the Presence debug log is on.
+    if addon.Log.isEnabled("presence") then
+        DbgWQ("ExecuteQuestUpdate trace questID=", questID, "source=", tostring(source), "isRetry=", tostring(isRetry), "isCacheMatchRetry=", tostring(isCacheMatchRetry), "isBlind=", tostring(isBlindUpdate), "isNew=", tostring(isNew))
+        DbgWQ("ExecuteQuestUpdate objKey=", objKey)
+        if oldState and type(oldState) == "table" then
+            local maxCount = math.max(#oldState, #state)
+            for i = 1, maxCount do
+                local oldO = oldState[i]
+                local newO = state[i]
+                local os = oldO and ("text=" .. tostring(oldO.text) .. " fin=" .. tostring(oldO.finished) .. " nf=" .. tostring(oldO.numFulfilled) .. " nr=" .. tostring(oldO.numRequired)) or "(nil)"
+                local ns = newO and ("text=" .. tostring(newO.text) .. " fin=" .. tostring(newO.finished) .. " nf=" .. tostring(newO.numFulfilled) .. " nr=" .. tostring(newO.numRequired)) or "(nil)"
+                DbgWQ(" ExecuteQuestUpdate obj", i, "old", os, "new", ns)
+            end
+        else
+            for i = 1, #state do
+                local newO = state[i]
+                if newO then
+                    DbgWQ(" ExecuteQuestUpdate obj", i, "old", "(none)", "new", "text=" .. tostring(newO.text) .. " fin=" .. tostring(newO.finished) .. " nf=" .. tostring(newO.numFulfilled) .. " nr=" .. tostring(newO.numRequired))
+                end
             end
         end
+        DbgWQ("ExecuteQuestUpdate pickReason=", pickReason, "pickIdx=", tostring(pickIdx), "rawMsg=", msg, "stripped=", stripped, "normalized=", normalized)
     end
-    DbgWQ("ExecuteQuestUpdate pickReason=", pickReason, "pickIdx=", tostring(pickIdx), "rawMsg=", msg, "stripped=", stripped, "normalized=", normalized)
 
     if not isRetry and not isNew and source == "QUEST_WATCH_UPDATE" and normalized and normalized:match("^0/%d+") then
         DbgWQ("ExecuteQuestUpdate ZERO_PROGRESS_RETRY in", ZERO_PROGRESS_RETRY_TIME, "s questID=", questID)
@@ -402,6 +406,9 @@ local function RequestQuestUpdate(questID, isBlindUpdate, source)
         ExecuteQuestUpdate(questID, effectiveBlind, source, nil, nil)
     end
     pendingQuestUpdateIDs[questID] = true
+    -- This request replaces any cache-match retry waiting under the same key, so let the
+    -- update it schedules arm a new one.
+    cacheMatchRetryPending[questID] = nil
     if addon.Presence and addon.Presence.RequestDebounced then
         addon.Presence.RequestDebounced("quest:" .. questID, UPDATE_BUFFER_TIME, fireQuestUpdate)
     end
@@ -410,6 +417,22 @@ end
 -- ============================================================================
 -- Quest ID resolution
 -- ============================================================================
+
+-- How old Focus's last quest read may be before the blind lookup reads the quest log itself.
+local TRACKED_QUESTS_MAX_AGE = 5
+
+-- Focus's quest list for the blind lookup. QUEST_LOG_UPDATE fires many times a second while
+-- questing, and reading the tracker's whole quest list on each one made Horizon's memory climb
+-- until the next garbage collection (#590). Focus reads that list on every layout anyway, so
+-- reuse its last read while Focus is on and the read is recent; otherwise read it here.
+local function GetTrackedQuestsForBlindLookup()
+    local focus = addon.focus
+    local cached = focus and focus.enabled and focus.lastTrackedQuests
+    if cached and GetTime() - (focus.lastTrackedQuestsAt or 0) <= TRACKED_QUESTS_MAX_AGE then
+        return cached
+    end
+    return addon.ReadTrackedQuests()
+end
 
 -- Guess active quest ID for blind QUEST_LOG_UPDATE/UI_INFO_MESSAGE.
 local function GetWorldQuestIDForObjectiveUpdate()
@@ -421,15 +444,13 @@ local function GetWorldQuestIDForObjectiveUpdate()
         end
     end
     if addon.ReadTrackedQuests then
-        local candidates = {}
-        for _, q in ipairs(addon.ReadTrackedQuests()) do
-            if q.questID and (q.category == "WORLD" or q.category == "CALLING") and not q.isComplete and q.isNearby then
-                candidates[#candidates + 1] = q.questID
+        for _, q in ipairs(GetTrackedQuestsForBlindLookup()) do
+            -- The list can be a few seconds old, so ask the quest log whether it is complete now.
+            if q.questID and (q.category == "WORLD" or q.category == "CALLING") and not q.isComplete and q.isNearby
+                and not (C_QuestLog and C_QuestLog.IsComplete and C_QuestLog.IsComplete(q.questID)) then
+                DbgWQ("BlindResolve branch=nearby_wq questID=", q.questID)
+                return q.questID
             end
-        end
-        if #candidates > 0 then
-            DbgWQ("BlindResolve branch=nearby_wq questID=", candidates[1], "candidates=", #candidates)
-            return candidates[1]
         end
     end
     if C_QuestLog and C_QuestLog.GetNumQuestWatches and C_QuestLog.GetQuestIDForQuestWatchIndex then
