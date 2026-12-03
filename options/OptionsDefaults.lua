@@ -10,6 +10,7 @@ if not addon then return end
 addon.TYPOGRAPHY_KEYS = {
     fontPath = true,
     useGlobalFont = true,
+    removeTextOutlinesShadows = true,
     globalOverrideFontPath = true,
     usePerElementFonts = true,
     titleFontPath = true,

@@ -197,7 +197,8 @@ addon.QUEST_FAILED_COLOR = { 1.00, 0.125, 0.125 }
 --   - Every key in addon.AXIS_DEFAULTS (options/modules/defaults/OptionsDefaultsAxis.lua):
 --     dashboard chrome/theme, classColor<Module> tinting, <module>UIScale,
 --     globalUIScale, perModuleScaling, minimapButton*, sidebarCollapseMode,
---     moduleNameDisplay, autoShowPatchNotesOnLogin, useGlobalFont.
+--     moduleNameDisplay, autoShowPatchNotesOnLogin, useGlobalFont,
+--     removeTextOutlinesShadows.
 --   - rsColor / sdColor (below) — RareScanner / SilverDragon integration accent colors.
 -- fontPath is NOT in this list and is NOT a convention violation to fix later —
 -- it is an intentionally-kept legacy root-level compatibility key documented in
@@ -251,6 +252,77 @@ function addon.GetActiveGlobalFont()
         if resolved and resolved ~= "" then return resolved end
     end
     return raw
+end
+
+-- ============================================================================
+-- GLOBAL "NO OUTLINES OR SHADOWS" SWITCH (Axis > Global font)
+-- ============================================================================
+-- One setting, removeTextOutlinesShadows, strips text outlines and shadows in
+-- every module. Like useGlobalFont, modules ask these helpers instead of reading
+-- the key: with the switch off they return what the module asked for, so each
+-- module's own outline and shadow settings keep working.
+
+-- True when the global switch is on.
+function addon.TextEffectsRemoved()
+    return (addon.GetDB and addon.GetDB("removeTextOutlinesShadows", false)) and true or false
+end
+
+-- Font flags a module should hand to SetFont. With the switch on, OUTLINE and
+-- THICKOUTLINE are dropped; other flags the module asked for (MONOCHROME, SLUG)
+-- are kept.
+-- @param flags string|nil  e.g. "OUTLINE", "THICKOUTLINE, SLUG", "" or nil
+-- @return string|nil       flags unchanged when the switch is off
+function addon.ResolveTextFlags(flags)
+    if not addon.TextEffectsRemoved() then return flags end
+    if type(flags) ~= "string" or flags == "" then return "" end
+    local kept = {}
+    for token in flags:gmatch("[^,%s]+") do
+        local up = token:upper()
+        if up ~= "OUTLINE" and up ~= "THICKOUTLINE" and up ~= "THICK" and up ~= "NONE" then
+            kept[#kept + 1] = up
+        end
+    end
+    return table.concat(kept, ", ")
+end
+
+-- Alpha for a separate shadow FontString (Focus, Presence, Vista, Essence draw
+-- shadows as a black copy of the text). 0 hides it when the switch is on.
+-- @param alpha number|nil
+-- @return number
+function addon.ResolveShadowAlpha(alpha)
+    if addon.TextEffectsRemoved() then return 0 end
+    return alpha or 0
+end
+
+-- Sets a FontString's own drop shadow. With the switch on the shadow is cleared,
+-- and the shadow it had is kept so turning the switch off can put it back.
+-- Called with only fs, it leaves the current (template) shadow alone while the
+-- switch is off. Without r, g, b, a the colour is left as it was.
+-- @param fs FontString
+-- @param x, y number|nil       shadow offset
+-- @param r, g, b, a number|nil shadow colour
+function addon.ApplyTextShadow(fs, x, y, r, g, b, a)
+    if not fs or not fs.SetShadowOffset then return end
+    if addon.TextEffectsRemoved() then
+        if fs._hsSavedShadow == nil and fs.GetShadowOffset then
+            local ox, oy = fs:GetShadowOffset()
+            local sr, sg, sb, sa
+            if fs.GetShadowColor then sr, sg, sb, sa = fs:GetShadowColor() end
+            fs._hsSavedShadow = { ox or 0, oy or 0, sr, sg, sb, sa }
+        end
+        fs:SetShadowOffset(0, 0)
+        if fs.SetShadowColor then fs:SetShadowColor(0, 0, 0, 0) end
+        return
+    end
+    local saved = fs._hsSavedShadow
+    fs._hsSavedShadow = nil
+    if x == nil then
+        if not saved then return end
+        x, y = saved[1], saved[2]
+    end
+    if r == nil and saved then r, g, b, a = saved[3], saved[4], saved[5], saved[6] end
+    fs:SetShadowOffset(x, y or 0)
+    if r ~= nil and fs.SetShadowColor then fs:SetShadowColor(r, g or 0, b or 0, a or 1) end
 end
 
 addon.FONT_PATH = addon.GetDefaultFontPath()

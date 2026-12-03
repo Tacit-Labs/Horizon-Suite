@@ -4293,6 +4293,25 @@ run(`
   local countBefore = #set
   Echo.ApplyOptions()
   check("re-applying the same font path is a no-op", #set == countBefore, #set)
+
+  -- Font: the global outlines and shadows switch (#604) re-fonts without a path change.
+  local oset = {}
+  local ofs = { SetFont = function(self, path, size, flags) oset[#oset + 1] = { path, size, flags } end }
+  Echo.TrackFont(ofs, 11, "OUTLINE")
+  check("outline kept while the switch is off", oset[#oset][3] == "OUTLINE", oset[#oset][3])
+  local noEffects = true
+  HorizonSuite.TextEffectsRemoved = function() return noEffects end
+  HorizonSuite.ResolveTextFlags = function(f) if noEffects then return "" end return f end
+  Echo.ApplyFont()
+  check("switch on: same path, outline dropped", oset[#oset][3] == "" and oset[#oset][1] == "Fonts\\\\ARIALN.TTF", oset[#oset][3])
+  local onCount = #oset
+  Echo.ApplyFont()
+  check("switch on again: no-op", #oset == onCount, #oset)
+  noEffects = false
+  Echo.ApplyFont()
+  check("switch off: outline back", oset[#oset][3] == "OUTLINE", oset[#oset][3])
+  HorizonSuite.TextEffectsRemoved, HorizonSuite.ResolveTextFlags = nil, nil
+  Echo.UntrackFont(ofs)
   db.echoFontPath = "__global__"
   check("global font", Echo.FontPath() ~= "__global__", Echo.FontPath())
 
