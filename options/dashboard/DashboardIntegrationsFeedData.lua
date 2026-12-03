@@ -22,6 +22,9 @@
                                When set, a second status pill shows the bridge addon's load state.
       companionUrl   string? — install link for the companion addon; when set and the main addon is enabled
                                but the companion is missing, an "Install Bridge" link appears.
+      companionForever boolean? — false when the companion has no WoW Forever build (its TOC lists no
+                               Forever interface). On Forever the card then says so plainly instead of
+                               "Bridge: Off" / "Outdated" (issue #591). Remove once the bridge ships one.
       sort           number  — higher renders first.
 ]]
 
@@ -95,6 +98,7 @@ addon.DashboardIntegrationsFeed = {
         sort           = 225,
         companionAddon = "Horizon-RareScanner",
         companionUrl   = "https://github.com/ProgrammingSam/Horizon-RareScanner",
+        companionForever = false,
     },
     {
         id             = "silverdragon",
@@ -107,6 +111,7 @@ addon.DashboardIntegrationsFeed = {
         sort           = 200,
         companionAddon = "Horizon-SilverDragon",
         companionUrl   = "https://github.com/ProgrammingSam/Horizon-SilverDragon",
+        companionForever = false,
     },
     {
         id          = "libsharedmedia",
