@@ -651,7 +651,7 @@ local function FullLayout()
                     end
                 end
                 local totalContentH = math.max(-yOff, 1)
-                scrollChild:SetHeight(totalContentH)
+                addon.SetFocusContentHeight(totalContentH)
                 local frameH = scrollFrame:GetHeight() or 0
                 local maxScr = math.max(totalContentH - frameH, 0)
                 local prevScroll = addon.focus.layout.scrollOffset or 0
@@ -1501,7 +1501,7 @@ local function FullLayout()
 
     local totalContentH = math.max(-yOff, 1)
     local prevScroll = addon.focus.layout.scrollOffset
-    scrollChild:SetHeight(totalContentH)
+    addon.SetFocusContentHeight(totalContentH)
 
     local frameH = scrollFrame:GetHeight() or 0
     local maxScr = math.max(totalContentH - frameH, 0)
