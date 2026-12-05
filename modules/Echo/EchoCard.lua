@@ -594,11 +594,59 @@ local probe, secretHeight, secretKey
 -- The height a readable FontString's text needs when drawn width wide: measured
 -- Card.WRAP_SLACK narrower, then given the full width back to draw in. Nil when the client
 -- can't say.
+local function Measurable(v)
+    if Echo.IsSecret(v) or type(v) ~= "number" or v <= 0 then return nil end
+    return v
+end
 local function WrappedHeight(fs, width)
     fs:SetWidth(width - Card.WRAP_SLACK)
     local h = fs:GetStringHeight()
     fs:SetWidth(width)
-    if Echo.IsSecret(h) or type(h) ~= "number" or h <= 0 then return nil end
+    return Measurable(h)
+end
+
+-- A FontString that has shown a secret text can keep answering in secrets after it is given
+-- readable text (Echo.SetMeasuredText), and bubbles are reused. So when a bubble's own text
+-- won't measure, the same readable text is measured on this one, which never holds a
+-- secret: it sits in the message area (the same scale) at zero alpha, in the message font.
+local ruler
+local function Ruler(text)
+    if not ruler or ruler.owner ~= area then
+        ruler = area:CreateFontString(nil, "OVERLAY")
+        ruler.owner = area
+        ruler:SetPoint("TOPLEFT", area, "TOPLEFT", 0, 0)
+        ruler:SetJustifyH("LEFT")
+        ruler:SetJustifyV("TOP")
+        ruler:SetWordWrap(true)
+        ruler:SetNonSpaceWrap(true)
+        ruler:SetAlpha(0)
+    end
+    ruler:SetFont(Echo.FontPath(), Card.TEXT_SIZE, "")
+    ruler:SetText(text)
+    return ruler
+end
+-- The unwrapped width of a readable text, or nil when nothing can say.
+local function TextWidth(fs, text)
+    local w
+    if fs.GetUnboundedStringWidth then w = Measurable(fs:GetUnboundedStringWidth()) end
+    if not w then
+        local r = Ruler(text)
+        if r.GetUnboundedStringWidth then
+            r:SetWidth(0)
+            w = Measurable(r:GetUnboundedStringWidth())
+        end
+        r:SetText("")
+    end
+    return w
+end
+-- The height of a readable text drawn width wide, or nil when nothing can say.
+local function TextHeight(fs, text, width)
+    local h = WrappedHeight(fs, width)
+    if not h then
+        local r = Ruler(text)
+        h = WrappedHeight(r, width)
+        r:SetText("")
+    end
     return h
 end
 function Card.SecretHeight()
@@ -635,21 +683,19 @@ local function SizeBubble(b, text, secret, markSide)
     local inner = maxWidth - Card.BUBBLE_PAD * 2
     b.text:SetWidth(inner)
     b.text:SetMaxLines(secret and Card.SECRET_LINES or 0)
-    b.text:SetText(text)
+    Echo.SetMeasuredText(b.text, text)
     local width, height
     if secret then
         width = Card.BUBBLE_MAX
         height = Card.SecretHeight()
     else
-        local measured
-        if b.text.GetUnboundedStringWidth then measured = b.text:GetUnboundedStringWidth() end
-        if Echo.IsSecret(measured) or type(measured) ~= "number" or measured <= 0 then measured = nil end
+        local measured = TextWidth(b.text, text)
         width = Echo.View.BubbleWidth(measured, maxWidth, Card.BUBBLE_PAD)
         -- A measured width can round a hair short at some UI scales and wrap the last
         -- word; 2 px of slack, on top of what WrappedHeight measures without, keeps a
         -- fitted bubble on its lines.
         if measured then width = math.min(maxWidth, width + 2 + Card.WRAP_SLACK) end
-        height = WrappedHeight(b.text, width - Card.BUBBLE_PAD * 2) or Card.LINE_HEIGHT
+        height = TextHeight(b.text, text, width - Card.BUBBLE_PAD * 2) or Card.LINE_HEIGHT
         width = width + extra
     end
     b:SetSize(width, height + Card.BUBBLE_PAD * 2)
@@ -722,12 +768,12 @@ local function SizeFeedLine(b, msg, secret, pinned, text)
     b.text:SetWidth(width - left - 4)
     b.text:SetMaxLines(secret and Card.SECRET_LINES or 0)
     if text == nil then text = msg.text end
-    b.text:SetText(text)
+    Echo.SetMeasuredText(b.text, text)
     local height
     if secret then
         height = Card.SecretHeight()
     else
-        height = WrappedHeight(b.text, width - left - 4) or Card.LINE_HEIGHT
+        height = TextHeight(b.text, text, width - left - 4) or Card.LINE_HEIGHT
     end
     b:SetSize(width, height + 6)
     Echo.Round.Layout(b)
@@ -1910,6 +1956,7 @@ function Card._frames()
         root = root, rowTiles = rowTiles, name = nameText, meta = metaText, area = area,
         edit = edit, send = send, mode = modeChip, menu = menuButton, chevron = chevron,
         bubbles = bubbles, labels = labels, status = statusLine, hint = hint, rule = rule,
+        ruler = ruler,
         tabs = tabs, tabStrip = tabStrip, pinStrip = pinStrip, slot = slot,
     }
 end

@@ -24,6 +24,17 @@ function Echo.IsSecret(v)
     return ok and secret == true
 end
 
+--- Set text on a FontString that is measured afterwards. Once a FontString has shown a
+-- secret text (a chat line received in combat) the client marks it, and from then on its
+-- measurements (GetStringHeight, GetStringWidth) come back secret whatever it shows, until
+-- ClearText (12.0.1) lifts the mark. Readable text clears it first; a secret is set as is.
+-- @param fs FontString
+-- @param text any  a string or a secret
+function Echo.SetMeasuredText(fs, text)
+    if not Echo.IsSecret(text) and type(fs.ClearText) == "function" then fs:ClearText() end
+    fs:SetText(text)
+end
+
 --- True when this client has the event (C_EventUtils.IsEventValid); true on a client
 -- without that API, where registering is pcalled anyway.
 -- @param event string

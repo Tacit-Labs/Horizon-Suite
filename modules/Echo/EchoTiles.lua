@@ -223,13 +223,13 @@ function Echo.FitText(fs, text, width, maxSize, minSize, flags)
     end
     local function Fits()
         local w = fs:GetStringWidth()
-        -- No usable measurement (not laid out yet): accept rather than chop.
-        return type(w) ~= "number" or w <= width
+        -- No usable measurement (not laid out yet, or a secret): accept rather than chop.
+        return Echo.IsSecret(w) or type(w) ~= "number" or w <= width
     end
     for size = maxSize, minSize, -1 do
         Echo.TrackFont(fs, size, flags)
         fs._echoFitSize = size
-        fs:SetText(text)
+        Echo.SetMeasuredText(fs, text)
         if Fits() then return size end
     end
     local chars = {}
