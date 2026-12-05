@@ -24,14 +24,22 @@ function Echo.IsSecret(v)
     return ok and secret == true
 end
 
---- Set text on a FontString that is measured afterwards. Once a FontString has shown a
--- secret text (a chat line received in combat) the client marks it, and from then on its
--- measurements (GetStringHeight, GetStringWidth) come back secret whatever it shows, until
--- ClearText (12.0.1) lifts the mark. Readable text clears it first; a secret is set as is.
+--- Lift the mark a secret text leaves on a FontString. SetText with a secret (a chat line
+-- received in combat) gives the FontString the Text secret aspect, which stays whatever it
+-- shows next, and its measurements (GetStringHeight, GetStringWidth: secret while its
+-- anchoring is) can keep coming back secret. ClearText (12.0.1) removes the aspect; call
+-- this before ClearAllPoints, since clearing the points is what resets secret anchoring.
+-- @param fs FontString
+function Echo.ClearSecretText(fs)
+    if type(fs.ClearText) == "function" then fs:ClearText() end
+end
+
+--- Set text on a FontString that is measured afterwards: readable text lifts a secret's
+-- mark first (Echo.ClearSecretText); a secret is set as is.
 -- @param fs FontString
 -- @param text any  a string or a secret
 function Echo.SetMeasuredText(fs, text)
-    if not Echo.IsSecret(text) and type(fs.ClearText) == "function" then fs:ClearText() end
+    if not Echo.IsSecret(text) then Echo.ClearSecretText(fs) end
     fs:SetText(text)
 end
 

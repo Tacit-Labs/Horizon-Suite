@@ -3186,13 +3186,14 @@ run(`
   -- FontString does, until ClearText. Readable text clears it before it is measured.
   local marked, cleared = false, 0
   text1.SetText = function(self, t) self.text = t; if issecretvalue(t) then marked = true end end
-  text1.ClearText = function(self) cleared = cleared + 1; marked = false; self.text = "" end
+  text1.ClearText = function(self) cleared = cleared + 1; marked = false; self.text = ""; self.points[#self.points + 1] = { "stale" } end
   text1.GetStringHeight = function() if marked then return SECRET(42) end return 42 end
   text1.GetUnboundedStringWidth = function() if marked then return SECRET(900) end return 900 end
   S.Add({ convKey = "w:Brisa-Horizon", text = SECRET("in combat"), secret = true, sender = "Brisa-Horizon" })
   check("G5c2: the secret marked the bubble's text", marked == true, tostring(marked))
   S.Add({ convKey = "w:Brisa-Horizon", text = "three lines of readable text after the fight", sender = "Brisa-Horizon" })
   check("G5c2: readable text clears the mark first", cleared > 0 and marked == false, tostring(cleared))
+  check("G5c2: before its points are cleared and set again", #text1.points == 1, #text1.points)
   check("G5c2: and the bubble is as tall as its text", f.bubbles[1].height == 42 + C.BUBBLE_PAD * 2, f.bubbles[1].height)
   -- A client without ClearText (or one where it doesn't lift the mark): the same text is
   -- measured on the card's ruler, which never holds a secret.

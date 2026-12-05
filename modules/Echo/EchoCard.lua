@@ -606,7 +606,7 @@ local function WrappedHeight(fs, width)
 end
 
 -- A FontString that has shown a secret text can keep answering in secrets after it is given
--- readable text (Echo.SetMeasuredText), and bubbles are reused. So when a bubble's own text
+-- readable text (Echo.ClearSecretText), and bubbles are reused. So when a bubble's own text
 -- won't measure, the same readable text is measured on this one, which never holds a
 -- secret: it sits in the message area (the same scale) at zero alpha, in the message font.
 local ruler
@@ -678,12 +678,13 @@ local function SizeBubble(b, text, secret, markSide)
     b.time:Hide()
     b.prefix:Hide()
     b.who:Hide()
+    if not secret then Echo.ClearSecretText(b.text) end
     b.text:ClearAllPoints()
     b.text:SetPoint("TOPLEFT", b, "TOPLEFT", Card.BUBBLE_PAD + (markSide == "left" and extra or 0), -Card.BUBBLE_PAD)
     local inner = maxWidth - Card.BUBBLE_PAD * 2
     b.text:SetWidth(inner)
     b.text:SetMaxLines(secret and Card.SECRET_LINES or 0)
-    Echo.SetMeasuredText(b.text, text)
+    b.text:SetText(text)
     local width, height
     if secret then
         width = Card.BUBBLE_MAX
@@ -763,12 +764,13 @@ local function SizeFeedLine(b, msg, secret, pinned, text)
     else
         b.pin:Hide()
     end
+    if not secret then Echo.ClearSecretText(b.text) end
     b.text:ClearAllPoints()
     b.text:SetPoint("TOPLEFT", b, "TOPLEFT", left, -3)
     b.text:SetWidth(width - left - 4)
     b.text:SetMaxLines(secret and Card.SECRET_LINES or 0)
     if text == nil then text = msg.text end
-    Echo.SetMeasuredText(b.text, text)
+    b.text:SetText(text)
     local height
     if secret then
         height = Card.SecretHeight()
