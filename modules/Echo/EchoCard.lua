@@ -591,13 +591,14 @@ end
 -- FontString in the current font and size. Cached until the font or size changes.
 local probe, secretHeight, secretKey
 
--- The height a readable FontString's text needs when drawn width wide: measured
--- Card.WRAP_SLACK narrower, then given the full width back to draw in. Nil when the client
--- can't say.
+-- A measurement the layout can use: a readable positive number, else nil.
 local function Measurable(v)
     if Echo.IsSecret(v) or type(v) ~= "number" or v <= 0 then return nil end
     return v
 end
+-- The height a readable FontString's text needs when drawn width wide: measured
+-- Card.WRAP_SLACK narrower, then given the full width back to draw in. Nil when the client
+-- can't say.
 local function WrappedHeight(fs, width)
     fs:SetWidth(width - Card.WRAP_SLACK)
     local h = fs:GetStringHeight()

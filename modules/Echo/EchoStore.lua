@@ -29,9 +29,10 @@ end
 -- shows next, and its measurements (GetStringHeight, GetStringWidth: secret while its
 -- anchoring is) can keep coming back secret. ClearText (12.0.1) removes the aspect; call
 -- this before ClearAllPoints, since clearing the points is what resets secret anchoring.
+-- pcalled: a refusal must not stop the render that follows.
 -- @param fs FontString
 function Echo.ClearSecretText(fs)
-    if type(fs.ClearText) == "function" then fs:ClearText() end
+    if type(fs.ClearText) == "function" then pcall(fs.ClearText, fs) end
 end
 
 --- Set text on a FontString that is measured afterwards: readable text lifts a secret's
