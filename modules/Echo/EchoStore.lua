@@ -24,6 +24,26 @@ function Echo.IsSecret(v)
     return ok and secret == true
 end
 
+--- Lift the mark a secret text leaves on a FontString. SetText with a secret (a chat line
+-- received in combat) gives the FontString the Text secret aspect, which stays whatever it
+-- shows next, and its measurements (GetStringHeight, GetStringWidth: secret while its
+-- anchoring is) can keep coming back secret. ClearText (12.0.1) removes the aspect; call
+-- this before ClearAllPoints, since clearing the points is what resets secret anchoring.
+-- pcalled: a refusal must not stop the render that follows.
+-- @param fs FontString
+function Echo.ClearSecretText(fs)
+    if type(fs.ClearText) == "function" then pcall(fs.ClearText, fs) end
+end
+
+--- Set text on a FontString that is measured afterwards: readable text lifts a secret's
+-- mark first (Echo.ClearSecretText); a secret is set as is.
+-- @param fs FontString
+-- @param text any  a string or a secret
+function Echo.SetMeasuredText(fs, text)
+    if not Echo.IsSecret(text) then Echo.ClearSecretText(fs) end
+    fs:SetText(text)
+end
+
 --- True when this client has the event (C_EventUtils.IsEventValid); true on a client
 -- without that API, where registering is pcalled anyway.
 -- @param event string
