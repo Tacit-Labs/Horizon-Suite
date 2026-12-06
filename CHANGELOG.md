@@ -10,6 +10,13 @@ All notable changes to Horizon Suite are documented here.
 
 ---
 
+## [6.17.1] – 2026-12-06
+
+### 🐛 Fixes
+- **(Echo)** Long messages in the conversation card no longer get a bubble one line tall with the rest of the text cut off.
+
+---
+
 ## [6.17.0] – 2026-12-02
 
 ### ✨ New Features
