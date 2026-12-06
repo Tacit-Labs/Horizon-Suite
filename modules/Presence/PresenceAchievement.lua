@@ -15,6 +15,11 @@ local ACHIEVEMENT_PROGRESS_DEDUPE = 3
 -- ============================================================================
 
 local achievementProgressCache = {}
+-- [achID] = GetTime() it was last tracked or had a criteria event. Untracked achievements
+-- drop out of the cache after ACHIEVEMENT_CACHE_IDLE_SEC, so the per-check work and the
+-- cache do not grow with every achievement touched in a session (#590).
+local achievementLastSeen = {}
+local ACHIEVEMENT_CACHE_IDLE_SEC = 600
 local pendingAchievementIDs = {}
 -- Per-achievement hints from the last criteria-related events (criteriaID, description).
 local pendingCriteriaHints = {}
@@ -206,18 +211,24 @@ local function ExecuteAchievementProgressCheck(pendingIDs, hintsByAchID)
     if not IsTypeEnabled("presenceAchievementProgress", nil, false) then return end
 
     local idsToCheck = {}
+    local now = GetTime()
     for achID, _ in pairs(pendingIDs or {}) do
         if type(achID) == "number" and achID > 0 then
             idsToCheck[achID] = true
+            achievementLastSeen[achID] = now
         end
     end
     for _, achID in ipairs(GetTrackedAchievementIDs()) do
         if type(achID) == "number" and achID > 0 then
             idsToCheck[achID] = true
+            achievementLastSeen[achID] = now
         end
     end
     for achID, _ in pairs(achievementProgressCache) do
-        if type(achID) == "number" and achID > 0 then
+        if (now - (achievementLastSeen[achID] or 0)) > ACHIEVEMENT_CACHE_IDLE_SEC then
+            achievementProgressCache[achID] = nil
+            achievementLastSeen[achID] = nil
+        elseif type(achID) == "number" and achID > 0 then
             idsToCheck[achID] = true
         end
     end
@@ -309,7 +320,9 @@ end
 -- @return nil
 function addon.Presence._seedAchievementProgress()
     local trackedIDs = GetTrackedAchievementIDs()
+    local now = GetTime()
     for _, achID in ipairs(trackedIDs) do
         achievementProgressCache[achID] = SerializeAchievementProgress(achID)
+        achievementLastSeen[achID] = now
     end
 end
