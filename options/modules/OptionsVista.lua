@@ -222,6 +222,7 @@ local categories = {
               set = function(v) setDB("vistaZoneDisplayMode", v) end,
               parent = "vistaShowZoneText" },
             PositionRow("zone", "vistaZoneVerticalPos", L["VISTA_PLACE_ZONE_NAME_ABOVE_BELOW_MINIMAP"], "vistaShowZoneText"),
+            Toggle(L["VISTA_ZONE_OWN_ROW"], L["VISTA_ZONE_OWN_ROW_DESC"], "vistaZoneOwnRow", D.vistaZoneOwnRow, { parent = "vistaShowZoneText" }),
             Toggle(L["FOCUS_LOCK_POSITION"], L["VISTA_ZONE_TEXT_CANNOT_DRAGGED"], "vistaLocked_zone", D.vistaLocked_zone, { parent = "vistaShowZoneText" }),
             FontRow(L["FOCUS_FONT"], L["VISTA_FONT_ZONE_NAME_BELOW_MINIMAP"], {
                 family = {

@@ -21,7 +21,7 @@ addon.VISTA_KEYS = {
     vistaPerfFontPath = true, vistaPerfFontSize = true,
     vistaShowZoneText = true, vistaShowCoordText = true, vistaShowTimeText = true, vistaShowPerfText = true,
     vistaTimeUseLocal = true, vistaTime24Hour = true, vistaTimeShowBoth = true,
-    vistaZoneDisplayMode = true,
+    vistaZoneDisplayMode = true, vistaZoneOwnRow = true,
     vistaZoneVerticalPos = true, vistaCoordVerticalPos = true, vistaTimeVerticalPos = true, vistaPerfVerticalPos = true, vistaDiffVerticalPos = true,
     vistaLock = true,
     vistaPoint = true, vistaRelPoint = true, vistaX = true, vistaY = true,
@@ -149,7 +149,7 @@ addon.VISTA_SKIP_FULL_LAYOUT_KEYS = {
 addon.VISTA_DEFAULTS = {
     vistaMapSize = 200, vistaMapIconScale = 100, vistaCircular = false, vistaLock = true, vistaAutoZoom = 5,
     vistaCtrlClickPin = true,
-    vistaShowZoneText = true, vistaZoneDisplayMode = "zone",
+    vistaShowZoneText = true, vistaZoneDisplayMode = "zone", vistaZoneOwnRow = true,
     vistaShowCoordText = true, vistaCoordPrecision = 1,
     vistaShowTimeText = true, vistaTimeUseLocal = true, vistaTime24Hour = false, vistaTimeShowBoth = false,
     vistaShowPerfText = false,

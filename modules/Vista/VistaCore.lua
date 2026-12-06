@@ -186,11 +186,21 @@ do
     G.ZoneOffsetX  = function() return G.ElemX("zone",  0) end
     G.ZoneOffsetY  = function() local c=G.ElemY("zone",nil);  if c~=nil then return c end return G.ZoneVerticalPos()=="top"  and DEFAULT_Y_TOP or DEFAULT_Y_BOTTOM end
     G.CoordOffsetX = function() return G.ElemX("coord", 0) end
-    G.CoordOffsetY = function() local c=G.ElemY("coord",nil); if c~=nil then return c end return G.CoordVerticalPos()=="top" and DEFAULT_Y_TOP or DEFAULT_Y_BOTTOM end
+    -- "Zone name on its own row" (vistaZoneOwnRow): text on the same side of the map as the
+    -- zone name moves one zone-row further out, so the clock and coordinates can't run into it.
+    -- Only default placements move; a text the player dragged keeps its saved offset.
+    G.ZoneRowShift = function(pos)
+        if not DB("vistaZoneOwnRow", true) or not G.ShowZone() or G.ElemY("zone", nil) ~= nil then return 0 end
+        if G.ZoneVerticalPos() ~= pos then return 0 end
+        local lines = (G.ZoneDisplayMode() == "both") and 2 or 1
+        local h = lines * (G.ZoneSize() + 2) + 4
+        return pos == "top" and h or -h
+    end
+    G.CoordOffsetY = function() local c=G.ElemY("coord",nil); if c~=nil then return c end local p=G.CoordVerticalPos(); return (p=="top" and DEFAULT_Y_TOP or DEFAULT_Y_BOTTOM) + G.ZoneRowShift(p) end
     G.TimeOffsetX  = function() return G.ElemX("time",  0) end
-    G.TimeOffsetY  = function() local c=G.ElemY("time", nil);  if c~=nil then return c end return G.TimeVerticalPos()=="top"  and DEFAULT_Y_TOP or DEFAULT_Y_BOTTOM end
+    G.TimeOffsetY  = function() local c=G.ElemY("time", nil);  if c~=nil then return c end local p=G.TimeVerticalPos(); return (p=="top" and DEFAULT_Y_TOP or DEFAULT_Y_BOTTOM) + G.ZoneRowShift(p) end
     G.PerfOffsetX  = function() return G.ElemX("perf",  0) end
-    G.PerfOffsetY  = function() local c=G.ElemY("perf", nil);  if c~=nil then return c end return G.PerfVerticalPos()=="top" and DEFAULT_Y_TOP or -22 end
+    G.PerfOffsetY  = function() local c=G.ElemY("perf", nil);  if c~=nil then return c end local p=G.PerfVerticalPos(); return (p=="top" and DEFAULT_Y_TOP or -22) + G.ZoneRowShift(p) end
     G.DiffOffsetX  = function() return G.ElemX("diff",  0) end
     G.DiffOffsetY  = function() local c=G.ElemY("diff", nil);  if c~=nil then return c end return G.DiffVerticalPos()=="top" and DEFAULT_DIFF_Y_TOP or DEFAULT_DIFF_Y_BOTTOM end
 
@@ -913,6 +923,7 @@ local function CreateDecor()
     timeShadow:SetTextColor(0, 0, 0, SHADOW_A)
     timeShadow:SetJustifyH("LEFT")
     timeShadow:SetJustifyV("TOP")
+    timeShadow:SetSpacing(4)  -- second clock lines up with the FPS row (16 px below the first)
     timeShadow:SetPoint("TOPLEFT", timeContainer, "TOPLEFT", TIME_PAD, 0)
     timeShadow:SetPoint("BOTTOMRIGHT", timeContainer, "BOTTOMRIGHT", -TIME_PAD, 0)
 
@@ -921,6 +932,7 @@ local function CreateDecor()
     timeText:SetTextColor(unpack(COORD_COLOR_DEFAULT))
     timeText:SetJustifyH("LEFT")
     timeText:SetJustifyV("TOP")
+    timeText:SetSpacing(4)
     timeText:SetPoint("TOPLEFT", timeContainer, "TOPLEFT", TIME_PAD, 0)
     timeText:SetPoint("BOTTOMRIGHT", timeContainer, "BOTTOMRIGHT", -TIME_PAD, 0)
 
@@ -4774,7 +4786,7 @@ local VISTA_OPTION_KEYS_SKIP_MINIMAP_COLLECT = {
     vistaPerfFontPath = true, vistaPerfFontSize = true,
     vistaShowZoneText = true, vistaShowCoordText = true, vistaShowTimeText = true, vistaShowPerfText = true,
     vistaTimeUseLocal = true, vistaTime24Hour = true, vistaTimeShowBoth = true,
-    vistaZoneDisplayMode = true,
+    vistaZoneDisplayMode = true, vistaZoneOwnRow = true,
     vistaZoneVerticalPos = true, vistaCoordVerticalPos = true, vistaTimeVerticalPos = true, vistaPerfVerticalPos = true, vistaDiffVerticalPos = true,
     vistaShowTracking = true, vistaMouseoverTracking = true,
     vistaShowCalendar = true, vistaMouseoverCalendar = true,
