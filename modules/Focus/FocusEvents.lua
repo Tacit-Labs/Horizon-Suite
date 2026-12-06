@@ -477,6 +477,8 @@ local function OnPlayerLoginOrEnteringWorld()
         addon.focus.zoneJustChanged = true
         addon.focus.nearbyQuestCacheDirty = true
         addon.TrySuppressTracker()
+        -- Login doesn't always fire a zone event; restore a height left over from a dungeon logout.
+        if RunMplusHeightTransitionCheck then RunMplusHeightTransitionCheck() end
         ScheduleRefresh()
         C_Timer.After(0.4, function()
             if not addon.focus.enabled then return end
@@ -585,25 +587,27 @@ local function OnQuestWatchListChanged(questID, added)
     ScheduleRefresh()
 end
 
--- Handles M+ dungeon enter/exit: snapshot overworld height on enter, restore on exit.
+-- Handles Mythic dungeon enter/exit: snapshot the overworld max height on enter, restore it on exit.
+-- The "inside" flag lives in the DB, not session state, so the snapshot survives /reload and relog:
+-- a reload inside the dungeon must not re-snapshot (that would save the dungeon height as the
+-- overworld height), and logging out inside then back in outside must still restore.
 local MIN_SNAPSHOT_HEIGHT = 200
 RunMplusHeightTransitionCheck = function()
-    if not addon.GetDB or not addon.IsInMythicDungeon then return end
+    if not addon.GetDB or not addon.SetDB or not addon.IsInMythicDungeon then return end
     local inMplus = addon.IsInMythicDungeon()
-    if addon.focus.wasInMplusDungeon and not inMplus then
-        addon.focus.wasInMplusDungeon = false
-        local owH = addon.GetDB("maxContentHeightOverworld", nil)
-        if owH and type(owH) == "number" and owH >= MIN_SNAPSHOT_HEIGHT then
-            addon.SetDB("maxContentHeight", owH)
-        end
-    elseif inMplus and not addon.focus.wasInMplusDungeon then
-        addon.focus.wasInMplusDungeon = true
+    local snapshotActive = addon.GetDB("maxContentHeightMplusActive", false) and true or false
+    if inMplus and not snapshotActive then
         local cur = addon.GetDB("maxContentHeight", nil)
         if cur and type(cur) == "number" and cur >= MIN_SNAPSHOT_HEIGHT then
             addon.SetDB("maxContentHeightOverworld", cur)
         end
-    elseif not inMplus then
-        addon.focus.wasInMplusDungeon = false
+        addon.SetDB("maxContentHeightMplusActive", true)
+    elseif not inMplus and snapshotActive then
+        addon.SetDB("maxContentHeightMplusActive", nil)
+        local owH = addon.GetDB("maxContentHeightOverworld", nil)
+        if owH and type(owH) == "number" and owH >= MIN_SNAPSHOT_HEIGHT then
+            addon.SetDB("maxContentHeight", owH)
+        end
     end
 end
 
