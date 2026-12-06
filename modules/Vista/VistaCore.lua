@@ -4896,6 +4896,8 @@ local function ApplyOptions_Texts(sz)
         local ap, rp = G.TimeAnchors()
         decor._timeContainer:ClearAllPoints()
         decor._timeContainer:SetPoint(ap, Minimap, rp, G.TimeOffsetX(), G.TimeOffsetY())
+        -- Redraw now rather than on the next 1 s tick, so a clock option change shows at once.
+        if show then UpdateTimeText(nil, TIME_THROTTLE) end
     end
     if perf.num1 and decor._perfContainer then
         local show = G.ShowPerf()
