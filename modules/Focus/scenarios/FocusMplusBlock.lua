@@ -287,7 +287,7 @@ local function ApplyMplusTypography()
     local S = addon.Scaled or function(v) return v end
     local rawFont = addon.GetDB("fontPath", (addon.GetDefaultFontPath and addon.GetDefaultFontPath()) or "Fonts\\FRIZQT__.TTF")
     local fontPath = (addon.ResolveFontPath and addon.ResolveFontPath(rawFont)) or rawFont
-    local fontOutline = addon.GetDB("fontOutline", "OUTLINE")
+    local fontOutline = addon.ResolveTextFlags(addon.GetDB("fontOutline", "OUTLINE"))
 
     local dungeonSize = S(math.max(8, math.min(32, tonumber(addon.GetDB("mplusDungeonSize", 14)) or 14)))
     local dungeonR = addon.GetDB("mplusDungeonColorR", 0.96)
@@ -315,7 +315,7 @@ local function ApplyMplusTypography()
 
     local shadowOx = tonumber(addon.GetDB("shadowOffsetX", 2)) or 2
     local shadowOy = tonumber(addon.GetDB("shadowOffsetY", -2)) or -2
-    local shadowA = addon.GetDB("showTextShadow", true) and (tonumber(addon.GetDB("shadowAlpha", 0.8)) or 0.8) or 0
+    local shadowA = addon.ResolveShadowAlpha(addon.GetDB("showTextShadow", true) and (tonumber(addon.GetDB("shadowAlpha", 0.8)) or 0.8) or 0)
 
     mplusHeroShadow:SetFont(fontPath, dungeonSize, fontOutline)
     mplusHeroShadow:SetTextColor(0, 0, 0, shadowA)
@@ -613,7 +613,7 @@ local function ShowMplusTooltip()
     for i = 1, tt:NumLines() do
         local left = _G["GameTooltipTextLeft" .. i]
         if left then
-            left:SetFont(fontPath, TOOLTIP_FONT_SIZE, "OUTLINE")
+            left:SetFont(fontPath, TOOLTIP_FONT_SIZE, addon.ResolveTextFlags("OUTLINE"))
         end
     end
 end

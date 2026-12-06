@@ -510,6 +510,13 @@ run(`
         received[1] and ("self=Item? " .. tostring(received[1].selfIsItem) ..
                          " itemID=" .. tostring(received[1].itemID)) or "no calls")
 
+  -- Global "Remove outlines and shadows everywhere" switch (#604).
+  local defaultFlags = R.GetFontFlags()
+  check("roll font: outline by default", defaultFlags == "OUTLINE", defaultFlags)
+  HorizonSuite.ResolveTextFlags = function(f) return "" end
+  check("roll font: global switch drops the outline", R.GetFontFlags() == "", R.GetFontFlags())
+  HorizonSuite.ResolveTextFlags = nil
+
   print(("\\n%d passed, %d failed"):format(pass, fail))
   if fail > 0 then error("assertions failed") end
 `, 'assertions');

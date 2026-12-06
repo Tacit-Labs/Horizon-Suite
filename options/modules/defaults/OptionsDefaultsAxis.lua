@@ -49,6 +49,7 @@ addon.AXIS_DEFAULTS = {
     dashboardBackgroundClassOverride = false,
     dashboardClassIconSource       = "custom",
     useGlobalFont                  = false,
+    removeTextOutlinesShadows      = false,
     globalUIScale                  = 1.0,
     focusUIScale                   = 1.0,
     presenceUIScale                = 1.0,
