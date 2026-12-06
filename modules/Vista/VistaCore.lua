@@ -157,9 +157,14 @@ do
     G.ShowCoord     = function() return DB("vistaShowCoordText",  true)  end
     G.ShowTime      = function() return DB("vistaShowTimeText",   true) end
     G.ShowPerf      = function() return DB("vistaShowPerfText",   false) end
-    G.TimeUseLocal  = function() return DB("vistaTimeUseLocal",   true) end
+    -- Clock: "local" | "server" | "both". Before the dropdown there was a Local time switch
+    -- (vistaTimeUseLocal); a profile that never picked a mode keeps what that switch said.
+    G.TimeMode = function()
+        local m = DB("vistaTimeMode", nil)
+        if m == "local" or m == "server" or m == "both" then return m end
+        return DB("vistaTimeUseLocal", true) == false and "server" or "local"
+    end
     G.TimeUse24Hour = function() return DB("vistaTime24Hour",     false) end
-    G.TimeShowBoth  = function() return DB("vistaTimeShowBoth",   false) end
     G.ZoneDisplayMode = function() return DB("vistaZoneDisplayMode", "zone") end
 
     -- Vertical positions
@@ -1186,19 +1191,16 @@ function Vista.ClockStrings()
     return localStr, serverStr
 end
 
---- The clock row's text: the chosen clock, plus the other one tagged on a second line when
---- "show both" is on (one line would run into the centred zone name).
+--- The clock row's text: local or server time, or with "both" local time with server time
+--- tagged on a second line (one line would run into the centred zone name).
 function Vista.ClockText()
     local localStr, serverStr = Vista.ClockStrings()
-    local primary, other, tag
-    if G.TimeUseLocal() then
-        primary, other, tag = localStr, serverStr, L["VISTA_TIME_TAG_SERVER"]
-    else
-        primary, other, tag = serverStr, localStr, L["VISTA_TIME_TAG_LOCAL"]
+    local mode = G.TimeMode()
+    if mode == "server" then return serverStr end
+    if mode == "both" and localStr and serverStr then
+        return localStr .. "\n" .. L["VISTA_TIME_TAG_SERVER"] .. " " .. serverStr
     end
-    if not primary then return nil end
-    if not other or not G.TimeShowBoth() then return primary end
-    return primary .. "\n" .. tag .. " " .. other
+    return localStr
 end
 
 local function UpdateTimeText(_, elapsed)
@@ -4785,7 +4787,7 @@ local VISTA_OPTION_KEYS_SKIP_MINIMAP_COLLECT = {
     vistaTimeFontPath = true, vistaTimeFontSize = true,
     vistaPerfFontPath = true, vistaPerfFontSize = true,
     vistaShowZoneText = true, vistaShowCoordText = true, vistaShowTimeText = true, vistaShowPerfText = true,
-    vistaTimeUseLocal = true, vistaTime24Hour = true, vistaTimeShowBoth = true,
+    vistaTimeMode = true, vistaTime24Hour = true,
     vistaZoneDisplayMode = true, vistaZoneOwnRow = true,
     vistaZoneVerticalPos = true, vistaCoordVerticalPos = true, vistaTimeVerticalPos = true, vistaPerfVerticalPos = true, vistaDiffVerticalPos = true,
     vistaShowTracking = true, vistaMouseoverTracking = true,

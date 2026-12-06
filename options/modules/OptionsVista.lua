@@ -275,8 +275,22 @@ local categories = {
 
             Section(L["VISTA_CARD_CLOCK"], { page = "text", card = "clock" }),
             Toggle(L["VISTA_TIME"], L["VISTA_CURRENT_GAME_BELOW_MINIMAP"], "vistaShowTimeText", D.vistaShowTimeText),
-            Toggle(L["VISTA_LOCAL_TIME"], L["LOCAL_SYSTEM"], "vistaTimeUseLocal", D.vistaTimeUseLocal, { tooltip = L["VISTA_LOCAL_TIME_TIP"], parent = "vistaShowTimeText" }),
-            Toggle(L["VISTA_TIME_SHOW_BOTH"], L["VISTA_TIME_SHOW_BOTH_DESC"], "vistaTimeShowBoth", D.vistaTimeShowBoth, { parent = "vistaShowTimeText" }),
+            { type = "dropdown", name = L["VISTA_TIME_MODE"],
+              desc = L["VISTA_TIME_MODE_DESC"],
+              dbKey = "vistaTimeMode",
+              options = function() return {
+                  { L["VISTA_TIME_TOOLTIP_LOCAL"], "local" },
+                  { L["VISTA_TIME_TOOLTIP_SERVER"], "server" },
+                  { L["VISTA_TIME_MODE_BOTH"], "both" },
+              } end,
+              -- No saved mode yet: follow the old Local time switch (vistaTimeUseLocal).
+              get = function()
+                  local m = getDB("vistaTimeMode", nil)
+                  if m == "local" or m == "server" or m == "both" then return m end
+                  return getDB("vistaTimeUseLocal", true) == false and "server" or D.vistaTimeMode
+              end,
+              set = function(v) setDB("vistaTimeMode", v) end,
+              parent = "vistaShowTimeText" },
             Toggle(L["VISTA_HOUR_CLOCK"], L["VISTA_DISPLAY_HOUR_FORMAT_24"], "vistaTime24Hour", D.vistaTime24Hour, { parent = "vistaShowTimeText" }),
             PositionRow("time", "vistaTimeVerticalPos", L["VISTA_PLACE_CLOCK_ABOVE_BELOW_MINIMAP"], "vistaShowTimeText"),
             Toggle(L["FOCUS_LOCK_POSITION"], L["VISTA_TEXT_CANNOT_DRAGGED"], "vistaLocked_time", D.vistaLocked_time, { parent = "vistaShowTimeText" }),
