@@ -159,6 +159,7 @@ do
     G.ShowPerf      = function() return DB("vistaShowPerfText",   false) end
     G.TimeUseLocal  = function() return DB("vistaTimeUseLocal",   true) end
     G.TimeUse24Hour = function() return DB("vistaTime24Hour",     false) end
+    G.TimeShowBoth  = function() return DB("vistaTimeShowBoth",   false) end
     G.ZoneDisplayMode = function() return DB("vistaZoneDisplayMode", "zone") end
 
     -- Vertical positions
@@ -958,7 +959,12 @@ local function CreateDecor()
     end)
     timeContainer:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
-        GameTooltip:SetText("Open Stopwatch")
+        GameTooltip:SetText(L["VISTA_TIME"], 1, 1, 1)
+        local localStr, serverStr = Vista.ClockStrings()
+        GameTooltip:AddDoubleLine(L["VISTA_TIME_TOOLTIP_LOCAL"], localStr or "--", 0.8, 0.8, 0.8, 1, 1, 1)
+        GameTooltip:AddDoubleLine(L["VISTA_TIME_TOOLTIP_SERVER"], serverStr or "--", 0.8, 0.8, 0.8, 1, 1, 1)
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine(L["VISTA_TIME_TOOLTIP_CLICK"], 0.6, 0.6, 0.6)
         GameTooltip:Show()
     end)
     timeContainer:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1140,38 +1146,49 @@ local function UpdateCoords(_, elapsed)
     coordText:SetText("--"); coordShadow:SetText("--")
 end
 
+-- Clock helpers hang off Vista (not chunk locals) to stay clear of the 200-locals limit.
+--- "14:05" on a 24-hour clock, "2:05 PM" on a 12-hour one.
+function Vista.FormatClock(hours, minutes, use24)
+    if use24 then return format("%02d:%02d", hours, minutes) end
+    local period = hours >= 12 and "PM" or "AM"
+    hours = hours % 12
+    if hours == 0 then hours = 12 end
+    return format("%d:%02d %s", hours, minutes, period)
+end
+
+--- Both clocks as display strings: local (your computer's) and server (realm) time.
+--- Either can be nil when the game or the system doesn't give one.
+function Vista.ClockStrings()
+    local use24 = G.TimeUse24Hour()
+    local localStr, serverStr
+    local t = date("*t")
+    if t then localStr = Vista.FormatClock(t.hour, t.min, use24) end
+    local hours, minutes = GetGameTime()
+    if hours ~= nil then serverStr = Vista.FormatClock(hours, minutes, use24) end
+    return localStr, serverStr
+end
+
+--- The clock row's text: the chosen clock, plus the other one tagged when "show both" is on.
+function Vista.ClockText()
+    local localStr, serverStr = Vista.ClockStrings()
+    local primary, other, tag
+    if G.TimeUseLocal() then
+        primary, other, tag = localStr, serverStr, L["VISTA_TIME_TAG_SERVER"]
+    else
+        primary, other, tag = serverStr, localStr, L["VISTA_TIME_TAG_LOCAL"]
+    end
+    if not primary then return nil end
+    if not other or not G.TimeShowBoth() then return primary end
+    return primary .. "  " .. tag .. " " .. other
+end
+
 local function UpdateTimeText(_, elapsed)
     if not timeText or not G.ShowTime() then return end
     timeElapsed = timeElapsed + elapsed
     if timeElapsed < TIME_THROTTLE then return end
     timeElapsed = 0
-    local str
-    if G.TimeUseLocal() then
-        local t = date("*t")
-        if not t then return end
-        local hours, minutes = t.hour, t.min
-        local use24 = G.TimeUse24Hour()
-        if use24 then
-            str = format("%02d:%02d", hours, minutes)
-        else
-            local period = hours >= 12 and "PM" or "AM"
-            hours = hours % 12
-            if hours == 0 then hours = 12 end
-            str = format("%d:%02d %s", hours, minutes, period)
-        end
-    else
-        local hours, minutes = GetGameTime()
-        if hours == nil then return end
-        local use24 = G.TimeUse24Hour()
-        if use24 then
-            str = format("%02d:%02d", hours, minutes)
-        else
-            local period = hours >= 12 and "PM" or "AM"
-            hours = hours % 12
-            if hours == 0 then hours = 12 end
-            str = format("%d:%02d %s", hours, minutes, period)
-        end
-    end
+    local str = Vista.ClockText()
+    if not str then return end
     timeText:SetText(str); timeShadow:SetText(str)
 end
 
@@ -4747,7 +4764,7 @@ local VISTA_OPTION_KEYS_SKIP_MINIMAP_COLLECT = {
     vistaTimeFontPath = true, vistaTimeFontSize = true,
     vistaPerfFontPath = true, vistaPerfFontSize = true,
     vistaShowZoneText = true, vistaShowCoordText = true, vistaShowTimeText = true, vistaShowPerfText = true,
-    vistaTimeUseLocal = true, vistaTime24Hour = true,
+    vistaTimeUseLocal = true, vistaTime24Hour = true, vistaTimeShowBoth = true,
     vistaZoneDisplayMode = true,
     vistaZoneVerticalPos = true, vistaCoordVerticalPos = true, vistaTimeVerticalPos = true, vistaPerfVerticalPos = true, vistaDiffVerticalPos = true,
     vistaShowTracking = true, vistaMouseoverTracking = true,
