@@ -912,6 +912,7 @@ local function CreateDecor()
     timeShadow:SetFont(G.TimeFont(), G.TimeSize(), "OUTLINE")
     timeShadow:SetTextColor(0, 0, 0, SHADOW_A)
     timeShadow:SetJustifyH("LEFT")
+    timeShadow:SetJustifyV("TOP")
     timeShadow:SetPoint("TOPLEFT", timeContainer, "TOPLEFT", TIME_PAD, 0)
     timeShadow:SetPoint("BOTTOMRIGHT", timeContainer, "BOTTOMRIGHT", -TIME_PAD, 0)
 
@@ -919,16 +920,21 @@ local function CreateDecor()
     timeText:SetFont(G.TimeFont(), G.TimeSize(), "OUTLINE")
     timeText:SetTextColor(unpack(COORD_COLOR_DEFAULT))
     timeText:SetJustifyH("LEFT")
+    timeText:SetJustifyV("TOP")
     timeText:SetPoint("TOPLEFT", timeContainer, "TOPLEFT", TIME_PAD, 0)
     timeText:SetPoint("BOTTOMRIGHT", timeContainer, "BOTTOMRIGHT", -TIME_PAD, 0)
 
-    -- Resize container to fit text width each time text changes
+    -- Resize container to fit the text each time it changes. Height grows when
+    -- "show both times" puts the second clock on its own line (so it can't run into the zone name).
     local function ResizeTimeContainer()
         local w = timeText:GetStringWidth()
         if w and w > 0 then
             timeContainer:SetWidth(w + TIME_PAD * 2)
         end
+        local h = timeText:GetStringHeight()
+        timeContainer:SetHeight((h and h > 16) and (h + 2) or 16)
     end
+    timeContainer.ResizeToText = ResizeTimeContainer
     -- Hook into UpdateTimeText via a timer-based resize
     local timeResizeElapsed = 0
     timeContainer:SetScript("OnUpdate", function(_, elapsed)
@@ -1168,7 +1174,8 @@ function Vista.ClockStrings()
     return localStr, serverStr
 end
 
---- The clock row's text: the chosen clock, plus the other one tagged when "show both" is on.
+--- The clock row's text: the chosen clock, plus the other one tagged on a second line when
+--- "show both" is on (one line would run into the centred zone name).
 function Vista.ClockText()
     local localStr, serverStr = Vista.ClockStrings()
     local primary, other, tag
@@ -1179,7 +1186,7 @@ function Vista.ClockText()
     end
     if not primary then return nil end
     if not other or not G.TimeShowBoth() then return primary end
-    return primary .. "  " .. tag .. " " .. other
+    return primary .. "\n" .. tag .. " " .. other
 end
 
 local function UpdateTimeText(_, elapsed)
@@ -1190,6 +1197,8 @@ local function UpdateTimeText(_, elapsed)
     local str = Vista.ClockText()
     if not str then return end
     timeText:SetText(str); timeShadow:SetText(str)
+    local tc = decor and decor._timeContainer
+    if tc and tc.ResizeToText then tc.ResizeToText() end
 end
 
 -- UpdatePerfText lives in a do-block to avoid exceeding WoW's 200 chunk locals limit.
