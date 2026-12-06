@@ -222,6 +222,7 @@ local categories = {
               set = function(v) setDB("vistaZoneDisplayMode", v) end,
               parent = "vistaShowZoneText" },
             PositionRow("zone", "vistaZoneVerticalPos", L["VISTA_PLACE_ZONE_NAME_ABOVE_BELOW_MINIMAP"], "vistaShowZoneText"),
+            Toggle(L["VISTA_ZONE_OWN_ROW"], L["VISTA_ZONE_OWN_ROW_DESC"], "vistaZoneOwnRow", D.vistaZoneOwnRow, { parent = "vistaShowZoneText" }),
             Toggle(L["FOCUS_LOCK_POSITION"], L["VISTA_ZONE_TEXT_CANNOT_DRAGGED"], "vistaLocked_zone", D.vistaLocked_zone, { parent = "vistaShowZoneText" }),
             FontRow(L["FOCUS_FONT"], L["VISTA_FONT_ZONE_NAME_BELOW_MINIMAP"], {
                 family = {
@@ -274,7 +275,22 @@ local categories = {
 
             Section(L["VISTA_CARD_CLOCK"], { page = "text", card = "clock" }),
             Toggle(L["VISTA_TIME"], L["VISTA_CURRENT_GAME_BELOW_MINIMAP"], "vistaShowTimeText", D.vistaShowTimeText),
-            Toggle(L["VISTA_LOCAL_TIME"], L["LOCAL_SYSTEM"], "vistaTimeUseLocal", D.vistaTimeUseLocal, { tooltip = L["VISTA_LOCAL_TIME_TIP"], parent = "vistaShowTimeText" }),
+            { type = "dropdown", name = L["VISTA_TIME_MODE"],
+              desc = L["VISTA_TIME_MODE_DESC"],
+              dbKey = "vistaTimeMode",
+              options = function() return {
+                  { L["VISTA_TIME_TOOLTIP_LOCAL"], "local" },
+                  { L["VISTA_TIME_TOOLTIP_SERVER"], "server" },
+                  { L["VISTA_TIME_MODE_BOTH"], "both" },
+              } end,
+              -- No saved mode yet: follow the old Local time switch (vistaTimeUseLocal).
+              get = function()
+                  local m = getDB("vistaTimeMode", nil)
+                  if m == "local" or m == "server" or m == "both" then return m end
+                  return getDB("vistaTimeUseLocal", true) == false and "server" or D.vistaTimeMode
+              end,
+              set = function(v) setDB("vistaTimeMode", v) end,
+              parent = "vistaShowTimeText" },
             Toggle(L["VISTA_HOUR_CLOCK"], L["VISTA_DISPLAY_HOUR_FORMAT_24"], "vistaTime24Hour", D.vistaTime24Hour, { parent = "vistaShowTimeText" }),
             PositionRow("time", "vistaTimeVerticalPos", L["VISTA_PLACE_CLOCK_ABOVE_BELOW_MINIMAP"], "vistaShowTimeText"),
             Toggle(L["FOCUS_LOCK_POSITION"], L["VISTA_TEXT_CANNOT_DRAGGED"], "vistaLocked_time", D.vistaLocked_time, { parent = "vistaShowTimeText" }),

@@ -157,7 +157,13 @@ do
     G.ShowCoord     = function() return DB("vistaShowCoordText",  true)  end
     G.ShowTime      = function() return DB("vistaShowTimeText",   true) end
     G.ShowPerf      = function() return DB("vistaShowPerfText",   false) end
-    G.TimeUseLocal  = function() return DB("vistaTimeUseLocal",   true) end
+    -- Clock: "local" | "server" | "both". Before the dropdown there was a Local time switch
+    -- (vistaTimeUseLocal); a profile that never picked a mode keeps what that switch said.
+    G.TimeMode = function()
+        local m = DB("vistaTimeMode", nil)
+        if m == "local" or m == "server" or m == "both" then return m end
+        return DB("vistaTimeUseLocal", true) == false and "server" or "local"
+    end
     G.TimeUse24Hour = function() return DB("vistaTime24Hour",     false) end
     G.ZoneDisplayMode = function() return DB("vistaZoneDisplayMode", "zone") end
 
@@ -185,11 +191,21 @@ do
     G.ZoneOffsetX  = function() return G.ElemX("zone",  0) end
     G.ZoneOffsetY  = function() local c=G.ElemY("zone",nil);  if c~=nil then return c end return G.ZoneVerticalPos()=="top"  and DEFAULT_Y_TOP or DEFAULT_Y_BOTTOM end
     G.CoordOffsetX = function() return G.ElemX("coord", 0) end
-    G.CoordOffsetY = function() local c=G.ElemY("coord",nil); if c~=nil then return c end return G.CoordVerticalPos()=="top" and DEFAULT_Y_TOP or DEFAULT_Y_BOTTOM end
+    -- "Zone name on its own row" (vistaZoneOwnRow): text on the same side of the map as the
+    -- zone name moves one zone-row further out, so the clock and coordinates can't run into it.
+    -- Only default placements move; a text the player dragged keeps its saved offset.
+    G.ZoneRowShift = function(pos)
+        if not DB("vistaZoneOwnRow", true) or not G.ShowZone() or G.ElemY("zone", nil) ~= nil then return 0 end
+        if G.ZoneVerticalPos() ~= pos then return 0 end
+        local lines = (G.ZoneDisplayMode() == "both") and 2 or 1
+        local h = lines * (G.ZoneSize() + 2) + 4
+        return pos == "top" and h or -h
+    end
+    G.CoordOffsetY = function() local c=G.ElemY("coord",nil); if c~=nil then return c end local p=G.CoordVerticalPos(); return (p=="top" and DEFAULT_Y_TOP or DEFAULT_Y_BOTTOM) + G.ZoneRowShift(p) end
     G.TimeOffsetX  = function() return G.ElemX("time",  0) end
-    G.TimeOffsetY  = function() local c=G.ElemY("time", nil);  if c~=nil then return c end return G.TimeVerticalPos()=="top"  and DEFAULT_Y_TOP or DEFAULT_Y_BOTTOM end
+    G.TimeOffsetY  = function() local c=G.ElemY("time", nil);  if c~=nil then return c end local p=G.TimeVerticalPos(); return (p=="top" and DEFAULT_Y_TOP or DEFAULT_Y_BOTTOM) + G.ZoneRowShift(p) end
     G.PerfOffsetX  = function() return G.ElemX("perf",  0) end
-    G.PerfOffsetY  = function() local c=G.ElemY("perf", nil);  if c~=nil then return c end return G.PerfVerticalPos()=="top" and DEFAULT_Y_TOP or -22 end
+    G.PerfOffsetY  = function() local c=G.ElemY("perf", nil);  if c~=nil then return c end local p=G.PerfVerticalPos(); return (p=="top" and DEFAULT_Y_TOP or -22) + G.ZoneRowShift(p) end
     G.DiffOffsetX  = function() return G.ElemX("diff",  0) end
     G.DiffOffsetY  = function() local c=G.ElemY("diff", nil);  if c~=nil then return c end return G.DiffVerticalPos()=="top" and DEFAULT_DIFF_Y_TOP or DEFAULT_DIFF_Y_BOTTOM end
 
@@ -911,6 +927,8 @@ local function CreateDecor()
     timeShadow:SetFont(G.TimeFont(), G.TimeSize(), "OUTLINE")
     timeShadow:SetTextColor(0, 0, 0, SHADOW_A)
     timeShadow:SetJustifyH("LEFT")
+    timeShadow:SetJustifyV("TOP")
+    timeShadow:SetSpacing(4)  -- second clock lines up with the FPS row (16 px below the first)
     timeShadow:SetPoint("TOPLEFT", timeContainer, "TOPLEFT", TIME_PAD, 0)
     timeShadow:SetPoint("BOTTOMRIGHT", timeContainer, "BOTTOMRIGHT", -TIME_PAD, 0)
 
@@ -918,16 +936,22 @@ local function CreateDecor()
     timeText:SetFont(G.TimeFont(), G.TimeSize(), "OUTLINE")
     timeText:SetTextColor(unpack(COORD_COLOR_DEFAULT))
     timeText:SetJustifyH("LEFT")
+    timeText:SetJustifyV("TOP")
+    timeText:SetSpacing(4)
     timeText:SetPoint("TOPLEFT", timeContainer, "TOPLEFT", TIME_PAD, 0)
     timeText:SetPoint("BOTTOMRIGHT", timeContainer, "BOTTOMRIGHT", -TIME_PAD, 0)
 
-    -- Resize container to fit text width each time text changes
+    -- Resize container to fit the text each time it changes. Height grows when
+    -- "show both times" puts the second clock on its own line (so it can't run into the zone name).
     local function ResizeTimeContainer()
         local w = timeText:GetStringWidth()
         if w and w > 0 then
             timeContainer:SetWidth(w + TIME_PAD * 2)
         end
+        local h = timeText:GetStringHeight()
+        timeContainer:SetHeight((h and h > 16) and (h + 2) or 16)
     end
+    timeContainer.ResizeToText = ResizeTimeContainer
     -- Hook into UpdateTimeText via a timer-based resize
     local timeResizeElapsed = 0
     timeContainer:SetScript("OnUpdate", function(_, elapsed)
@@ -958,7 +982,12 @@ local function CreateDecor()
     end)
     timeContainer:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
-        GameTooltip:SetText("Open Stopwatch")
+        GameTooltip:SetText(L["VISTA_TIME"], 1, 1, 1)
+        local localStr, serverStr = Vista.ClockStrings()
+        GameTooltip:AddDoubleLine(L["VISTA_TIME_TOOLTIP_LOCAL"], localStr or "--", 0.8, 0.8, 0.8, 1, 1, 1)
+        GameTooltip:AddDoubleLine(L["VISTA_TIME_TOOLTIP_SERVER"], serverStr or "--", 0.8, 0.8, 0.8, 1, 1, 1)
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine(L["VISTA_TIME_TOOLTIP_CLICK"], 0.6, 0.6, 0.6)
         GameTooltip:Show()
     end)
     timeContainer:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1140,39 +1169,50 @@ local function UpdateCoords(_, elapsed)
     coordText:SetText("--"); coordShadow:SetText("--")
 end
 
+-- Clock helpers hang off Vista (not chunk locals) to stay clear of the 200-locals limit.
+--- "14:05" on a 24-hour clock, "2:05 PM" on a 12-hour one.
+function Vista.FormatClock(hours, minutes, use24)
+    if use24 then return format("%02d:%02d", hours, minutes) end
+    local period = hours >= 12 and "PM" or "AM"
+    hours = hours % 12
+    if hours == 0 then hours = 12 end
+    return format("%d:%02d %s", hours, minutes, period)
+end
+
+--- Both clocks as display strings: local (your computer's) and server (realm) time.
+--- Either can be nil when the game or the system doesn't give one.
+function Vista.ClockStrings()
+    local use24 = G.TimeUse24Hour()
+    local localStr, serverStr
+    local t = date("*t")
+    if t then localStr = Vista.FormatClock(t.hour, t.min, use24) end
+    local hours, minutes = GetGameTime()
+    if hours ~= nil then serverStr = Vista.FormatClock(hours, minutes, use24) end
+    return localStr, serverStr
+end
+
+--- The clock row's text: local or server time, or with "both" local time with server time
+--- tagged on a second line (one line would run into the centred zone name).
+function Vista.ClockText()
+    local localStr, serverStr = Vista.ClockStrings()
+    local mode = G.TimeMode()
+    if mode == "server" then return serverStr end
+    if mode == "both" and localStr and serverStr then
+        return localStr .. "\n" .. L["VISTA_TIME_TAG_SERVER"] .. " " .. serverStr
+    end
+    return localStr
+end
+
 local function UpdateTimeText(_, elapsed)
     if not timeText or not G.ShowTime() then return end
     timeElapsed = timeElapsed + elapsed
     if timeElapsed < TIME_THROTTLE then return end
     timeElapsed = 0
-    local str
-    if G.TimeUseLocal() then
-        local t = date("*t")
-        if not t then return end
-        local hours, minutes = t.hour, t.min
-        local use24 = G.TimeUse24Hour()
-        if use24 then
-            str = format("%02d:%02d", hours, minutes)
-        else
-            local period = hours >= 12 and "PM" or "AM"
-            hours = hours % 12
-            if hours == 0 then hours = 12 end
-            str = format("%d:%02d %s", hours, minutes, period)
-        end
-    else
-        local hours, minutes = GetGameTime()
-        if hours == nil then return end
-        local use24 = G.TimeUse24Hour()
-        if use24 then
-            str = format("%02d:%02d", hours, minutes)
-        else
-            local period = hours >= 12 and "PM" or "AM"
-            hours = hours % 12
-            if hours == 0 then hours = 12 end
-            str = format("%d:%02d %s", hours, minutes, period)
-        end
-    end
+    local str = Vista.ClockText()
+    if not str then return end
     timeText:SetText(str); timeShadow:SetText(str)
+    local tc = decor and decor._timeContainer
+    if tc and tc.ResizeToText then tc.ResizeToText() end
 end
 
 -- UpdatePerfText lives in a do-block to avoid exceeding WoW's 200 chunk locals limit.
@@ -4747,8 +4787,8 @@ local VISTA_OPTION_KEYS_SKIP_MINIMAP_COLLECT = {
     vistaTimeFontPath = true, vistaTimeFontSize = true,
     vistaPerfFontPath = true, vistaPerfFontSize = true,
     vistaShowZoneText = true, vistaShowCoordText = true, vistaShowTimeText = true, vistaShowPerfText = true,
-    vistaTimeUseLocal = true, vistaTime24Hour = true,
-    vistaZoneDisplayMode = true,
+    vistaTimeMode = true, vistaTime24Hour = true,
+    vistaZoneDisplayMode = true, vistaZoneOwnRow = true,
     vistaZoneVerticalPos = true, vistaCoordVerticalPos = true, vistaTimeVerticalPos = true, vistaPerfVerticalPos = true, vistaDiffVerticalPos = true,
     vistaShowTracking = true, vistaMouseoverTracking = true,
     vistaShowCalendar = true, vistaMouseoverCalendar = true,
@@ -4856,6 +4896,8 @@ local function ApplyOptions_Texts(sz)
         local ap, rp = G.TimeAnchors()
         decor._timeContainer:ClearAllPoints()
         decor._timeContainer:SetPoint(ap, Minimap, rp, G.TimeOffsetX(), G.TimeOffsetY())
+        -- Redraw now rather than on the next 1 s tick, so a clock option change shows at once.
+        if show then UpdateTimeText(nil, TIME_THROTTLE) end
     end
     if perf.num1 and decor._perfContainer then
         local show = G.ShowPerf()
