@@ -19,6 +19,16 @@ local addon = _G.HorizonSuite
 
 addon.PATCH_NOTES = {
 
+    ["6.17.1"] = {
+        date = "2026-12-06",
+        {
+            section = "Fixes",
+            bullets = {
+                "Echo: long messages in the conversation card no longer get a bubble one line tall with the rest of the text cut off.",
+            },
+        },
+    },
+
     ["6.17.0"] = {
         date = "2026-12-02",
         {
