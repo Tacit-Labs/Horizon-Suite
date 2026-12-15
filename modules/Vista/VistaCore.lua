@@ -3253,18 +3253,37 @@ local function ResetButtonBrightness(btn)
     end)
 end
 
+-- Keeps a collected button hidden. Overriding Show alone is not enough: addons that
+-- call SetShown(true) or Show through the frame metatable (AutoCarrot Forever does
+-- SetShown on every status update) would put the button back on the minimap. The
+-- OnShow hook catches every path and is a no-op once the button is restored.
 local function SuppressButtonShow(btn)
     local s = buttonOriginalState[btn]
     if not s then return end
     if not s.originalShow then s.originalShow = btn.Show end
+    if not s.originalSetShown then s.originalSetShown = btn.SetShown end
+    s.suppressed = true
     btn.Show = function() end
+    btn.SetShown = function(self, shown)
+        if not shown and s.originalSetShown then s.originalSetShown(self, false) end
+    end
+    if not s.onShowHooked then
+        s.onShowHooked = true
+        pcall(function()
+            btn:HookScript("OnShow", function(self)
+                local st = buttonOriginalState[self]
+                if st and st.suppressed then self:Hide() end
+            end)
+        end)
+    end
 end
 
 local function RestoreButtonShow(btn)
     local s = buttonOriginalState[btn]
-    if s and s.originalShow then
-        btn.Show = s.originalShow
-    end
+    if not s then return end
+    s.suppressed = false
+    if s.originalShow then btn.Show = s.originalShow end
+    if s.originalSetShown then btn.SetShown = s.originalSetShown end
 end
 
 -- Reset button for use inside a panel (drawer / right-click).
