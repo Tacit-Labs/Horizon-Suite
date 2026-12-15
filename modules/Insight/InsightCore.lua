@@ -9,6 +9,15 @@ local addon = _G.HorizonSuite
 addon.Insight = addon.Insight or {}
 local Insight = addon.Insight
 
+-- Counters for /h debug insight status. They answer, from one paste by a player,
+-- whether the tooltip hooks are installed and firing on their client (#588).
+Insight.diag = {
+    unitHook = false, itemHook = false,
+    unitCalls = 0, itemCalls = 0,
+    unitOtherTooltip = 0, unitOtherName = nil,
+}
+Insight.initErrors = {}
+
 local insightPanel = addon.Log.createPanel("insight", "Insight Debug", { maxLines = 300,
     onClose = function()
         if addon.SetDB then addon.SetDB("insightDebugLive", false) end
@@ -451,6 +460,7 @@ local function ShowTransmog()
 end
 
 local function OnItemTooltip(tooltip, data)
+    Insight.diag.itemCalls = Insight.diag.itemCalls + 1
     if not Insight.IsInsightEnabled() then return end
     local itemID = data and data.id
     if not itemID then return end
@@ -511,7 +521,17 @@ local function OnItemTooltip(tooltip, data)
 end
 
 local function OnUnitTooltip(tooltip, data)
-    if tooltip ~= GameTooltip or not Insight.IsInsightEnabled() then return end
+    local diag = Insight.diag
+    diag.unitCalls = diag.unitCalls + 1
+    if tooltip ~= GameTooltip then
+        -- Counted for /h debug insight status: a client that shows unit tooltips in a
+        -- frame other than GameTooltip (#588) shows up here instead of failing silently.
+        diag.unitOtherTooltip = diag.unitOtherTooltip + 1
+        local okName, name = pcall(function() return tooltip and tooltip.GetName and tooltip:GetName() end)
+        diag.unitOtherName = (okName and type(name) == "string") and name or "unnamed"
+        return
+    end
+    if not Insight.IsInsightEnabled() then return end
     local unit = ResolveTooltipUnitToken(tooltip)
     if not unit then return end
     -- Dedupe by Blizzard's dataInstanceID (non-secret, bumps per tooltip display),
@@ -1008,11 +1028,45 @@ function Insight.ApplyInsightOptions()
     HideStyledTooltipsIfCombatSuppressionActive()
 end
 
+-- Run one Init step. A step that throws is recorded and reported, and Init carries
+-- on: before #588, any error here aborted Init, which left the module flagged off
+-- and every tooltip plain Blizzard, with nothing on screen to say why.
+local function InitStep(name, fn)
+    local ok, err = pcall(fn)
+    if ok then return true end
+    Insight.initErrors[#Insight.initErrors + 1] = name .. ": " .. tostring(err)
+    addon.Log.debug("insight", "Init step failed: " .. name .. ": " .. tostring(err))
+    if geterrorhandler then geterrorhandler()("Horizon Insight init (" .. name .. "): " .. tostring(err)) end
+    return false
+end
+
+-- Hooks are installed once per session; a disable/enable cycle must not add them twice.
+local tooltipPostCallsRegistered = false
+
 function Insight.Init()
     addon.Log.debug("insight", "Init")
+    Insight.initErrors = {}
     if Insight.dashboardPreviewMode == nil then
         Insight.dashboardPreviewMode = "global"
     end
+
+    -- The data-processor post-calls drive every unit and item tooltip, so they go
+    -- first: no later styling failure can stop Insight from seeing tooltips.
+    InitStep("tooltip data hooks", function()
+        if tooltipPostCallsRegistered then return end
+        if not (TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType) then
+            error("TooltipDataProcessor is not available on this client")
+        end
+        if Enum.TooltipDataType.Unit then
+            TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, OnUnitTooltip)
+            Insight.diag.unitHook = true
+        end
+        if Enum.TooltipDataType.Item then
+            TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, OnItemTooltip)
+            Insight.diag.itemHook = true
+        end
+        tooltipPostCallsRegistered = true
+    end)
 
     tooltipsToStyle = {
         GameTooltip,
@@ -1024,29 +1078,23 @@ function Insight.Init()
 
     for _, tt in ipairs(tooltipsToStyle) do
         if tt then
-            Insight.StyleTooltipFull(tt)
-            HookTooltipOnShow(tt)
-            HookTooltipShowMethod(tt)
-            if tt ~= GameTooltip then
-                HookTooltipLifecycle(tt)
-            end
-            Insight.InstallItemNameGradientHook(tt)
+            local label = (tt.GetName and tt:GetName()) or "tooltip"
+            InitStep(label .. " style", function() Insight.StyleTooltipFull(tt) end)
+            InitStep(label .. " hooks", function()
+                HookTooltipOnShow(tt)
+                HookTooltipShowMethod(tt)
+                if tt ~= GameTooltip then
+                    HookTooltipLifecycle(tt)
+                end
+            end)
+            InitStep(label .. " name gradient", function() Insight.InstallItemNameGradientHook(tt) end)
         end
     end
 
-    HookGameTooltipLifecycle()
-    HideHealthBar()
-    Insight.ApplyStoredAnchor(anchorFrame)
-    Insight.HookCursorAnchor()
-
-    if TooltipDataProcessor and Enum and Enum.TooltipDataType then
-        if Enum.TooltipDataType.Unit then
-            TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, OnUnitTooltip)
-        end
-        if Enum.TooltipDataType.Item then
-            TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, OnItemTooltip)
-        end
-    end
+    InitStep("GameTooltip lifecycle", HookGameTooltipLifecycle)
+    InitStep("health bar", HideHealthBar)
+    InitStep("anchor", function() Insight.ApplyStoredAnchor(anchorFrame) end)
+    InitStep("cursor anchor", Insight.HookCursorAnchor)
 
     -- Defer LSM registration so IsAddOnLoaded is available (runs when API is ready)
     if C_Timer and C_Timer.After and addon.RegisterRondoClassIconsWithLSM then
@@ -1300,7 +1348,7 @@ local function HandleInsightDebugSlash(msg)
         Insight.PrintBlock({
             "Insight debug commands (/h debug insight [cmd]):",
             "  debuglive - Toggle live debug log panel (DEV_MODE required)",
-            "  status    - Print config + cache count",
+            "  status    - Print config, hook state, tooltip counts and start errors",
             "  lsm       - Test LibSharedMedia classicon registration",
             "  path      - Show class icon paths (Rondo + custom sample)",
             "  trp3      - Diagnose TRP3 data for current mouseover unit",
@@ -1552,13 +1600,31 @@ local function HandleInsightDebugSlash(msg)
             for _ in pairs(Insight.inspectCache) do cacheCount = cacheCount + 1 end
         end
         local classIconSource = Insight.GetClassIconSource and Insight.GetClassIconSource() or "custom"
-        Insight.PrintBlock({
+        local Platform = addon.Platform
+        local diag = Insight.diag
+        local yesNo = function(v) return v and "yes" or "no" end
+        local lines = {
             "Horizon Insight Status",
-            "   Enabled      : Yes",
+            "   Enabled      : " .. yesNo(addon:IsModuleEnabled("insight")),
+            "   Client       : " .. ((Platform and Platform.name) or "unknown")
+                .. ((Platform and Platform.IsGamepadUI and Platform.IsGamepadUI()) and " (gamepad UI)" or ""),
             "   Anchor       : " .. GetAnchorMode(),
             "   Class icons  : " .. classIconSource,
             "   Cache        : " .. cacheCount .. " inspect entries",
-        })
+            "   Hooks        : unit " .. yesNo(diag.unitHook) .. ", item " .. yesNo(diag.itemHook),
+            "   Tooltips seen: " .. diag.unitCalls .. " unit, " .. diag.itemCalls .. " item",
+        }
+        if diag.unitOtherTooltip > 0 then
+            lines[#lines + 1] = "   Not GameTooltip: " .. diag.unitOtherTooltip .. " unit (last: " .. tostring(diag.unitOtherName) .. ")"
+        end
+        local initErrors = Insight.initErrors or {}
+        if #initErrors == 0 then
+            lines[#lines + 1] = "   Start errors : none"
+        else
+            lines[#lines + 1] = "   Start errors : " .. #initErrors
+            for _, e in ipairs(initErrors) do lines[#lines + 1] = "     " .. e end
+        end
+        Insight.PrintBlock(lines)
     else
         Insight.Print("Unknown debug command. Use /h debug insight for help.")
     end
