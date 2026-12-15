@@ -84,12 +84,17 @@ local function HandleVistaDebugSlash(msg)
         HSPrint("Vista debug commands (/h debug vista [cmd]):")
         HSPrint("  debuglive - Toggle live debug log panel (DEV_MODE required)")
         HSPrint("  buttons   - Print minimap button count")
+        HSPrint("  redraw    - Force a minimap redraw (fixes a black map if the redraw works)")
         return
     end
 
     if cmd == "buttons" then
         local n = Vista.CollectButtons()
         HSPrint("Vista: Buttons found: " .. tostring(n))
+    elseif cmd == "redraw" then
+        local r = Vista._minimapRedraw
+        local ok = r and r.Now("slash") or false
+        HSPrint("Vista: Minimap redraw " .. (ok and "done" or "not available"))
     else
         HSPrint("Unknown debug command. Use /h debug vista for help.")
     end

@@ -153,6 +153,7 @@ modules/Augment/FlightTracker/AugmentFlightSlash.lua
 modules/Augment/AugmentModule.lua
 
 modules/Vista/VistaTeleports.lua
+modules/Vista/VistaRedraw.lua
 modules/Vista/VistaCore.lua
 modules/Vista/VistaSlash.lua
 modules/Vista/VistaModule.lua
