@@ -133,13 +133,23 @@ local function SDNotInstalledTooltip()
 end
 
 -- ============================================================================
+-- SPOKEN GUARDS
+-- ============================================================================
+
+--- True when a Spoken with the quest story API is loaded (no companion bridge needed).
+local function SpokenLoaded()
+    return addon.focus and addon.focus.spoken and addon.focus.spoken.IsLoaded
+        and addon.focus.spoken.IsLoaded() or false
+end
+
+-- ============================================================================
 -- CATEGORY
 -- ============================================================================
 
 addon.RegisterModulePages("focus", {
     { key = "integrations", name = L["FOCUS_INTEGRATION"], desc = L["FOCUS_INTEGRATION_DESC"],
-      -- Hide the page entirely when neither bridge addon is installed.
-      hidden = function() return not RareScannerIntegrationLoaded() and not SilverDragonIntegrationLoaded() end },
+      -- Hide the page entirely when no integrated addon is installed.
+      hidden = function() return not RareScannerIntegrationLoaded() and not SilverDragonIntegrationLoaded() and not SpokenLoaded() end },
 })
 
 addon.OptionCategories[#addon.OptionCategories + 1] = {
@@ -877,6 +887,23 @@ addon.OptionCategories[#addon.OptionCategories + 1] = {
             {
                 disabled    = SDDisabled,
                 visibleWhen = SDEnabled,
+            }
+        ),
+
+        -- ----------------------------------------------------------------
+        -- Spoken — card hidden when Spoken is absent.
+        -- ----------------------------------------------------------------
+        Section(L["FOCUS_INTEGRATION_SPOKEN"], { visibleWhen = SpokenLoaded, page = "integrations", card = "spoken", desc = L["FOCUS_INTEGRATION_SPOKEN_DESC"] }),
+        { type = "header", name = L["FOCUS_INTEGRATION_SPOKEN_COMPANION"] },
+
+        Toggle(
+            L["FOCUS_INTEGRATION_SPOKEN_QUEST_MENU"],
+            L["FOCUS_INTEGRATION_SPOKEN_QUEST_MENU_DESC"],
+            "focusSpokenQuestMenu",
+            true,
+            {
+                id = "focusSpokenQuestMenu",
+                set = function(v) setDB("focusSpokenQuestMenu", v) end,
             }
         ),
     },

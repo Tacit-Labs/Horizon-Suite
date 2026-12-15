@@ -85,6 +85,16 @@ addon.DashboardIntegrationsFeed = {
         sort        = 250,
     },
     {
+        id          = "spoken",
+        addonName   = "Spoken",
+        displayName = "Spoken",
+        descKey     = "DASH_INT_SPOKEN_DESC",
+        whatKey     = "DASH_INT_SPOKEN_WHAT",
+        url         = "https://www.curseforge.com/wow/addons/spoken",
+        icon        = "Ability_Warrior_BattleShout",
+        sort        = 240,
+    },
+    {
         id             = "rarescanner",
         addonName      = "RareScanner",
         displayName    = "RareScanner",
