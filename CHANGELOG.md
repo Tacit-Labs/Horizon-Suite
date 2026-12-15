@@ -10,6 +10,20 @@ All notable changes to Horizon Suite are documented here.
 
 ---
 
+## [6.18.0] – 2026-12-15
+
+### ✨ New Features
+- **(Vista) Server and local time** — The minimap clock can show your local time, the server's time, or both at once, and hovering it always lists both. Choose under Vista → Text → Clock.
+- **(Echo) Shift-click to close** — Shift-click a conversation tile to close it, as a middle-click does, or Shift-click a pop-up to dismiss it without opening the conversation.
+
+### 🔧 Improvements
+- **(Vista) Zone name on its own row** — The zone name gets the first row under the minimap to itself, with the clock, coordinates and FPS moving down, so a long zone name or a second clock never overlaps them. Turn it off under Vista → Text → Zone for the old layout.
+
+### 🐛 Fixes
+- **(Echo)** Guild messages from your guild's linked Discord channel show in the Guild tab, not only in All.
+
+---
+
 ## [6.17.1] – 2026-12-06
 
 ### 🐛 Fixes
