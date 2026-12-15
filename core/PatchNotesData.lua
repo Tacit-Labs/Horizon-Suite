@@ -19,6 +19,29 @@ local addon = _G.HorizonSuite
 
 addon.PATCH_NOTES = {
 
+    ["6.18.0"] = {
+        date = "2026-12-15",
+        {
+            section = "New Features",
+            bullets = {
+                "Vista: the minimap clock can show your local time, the server's time, or both at once, and hovering it always lists both. Choose under Vista > Text > Clock.",
+                "Echo: Shift-click a conversation tile to close it, as a middle-click does, or Shift-click a pop-up to dismiss it without opening the conversation.",
+            },
+        },
+        {
+            section = "Improvements",
+            bullets = {
+                "Vista: the zone name gets the first row under the minimap to itself, with the clock, coordinates and FPS moving down so nothing overlaps. Turn Zone name on its own row off under Vista > Text > Zone for the old layout.",
+            },
+        },
+        {
+            section = "Fixes",
+            bullets = {
+                "Echo: guild messages from your guild's linked Discord channel show in the Guild tab, not only in All.",
+            },
+        },
+    },
+
     ["6.17.1"] = {
         date = "2026-12-06",
         {
