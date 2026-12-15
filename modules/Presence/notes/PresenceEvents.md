@@ -20,7 +20,7 @@
 ## GetWorldQuestIDForObjectiveUpdate
 
 1. Super-tracked quest (C_SuperTrack) if it's a WQ and not complete.
-2. Else: `addon.ReadTrackedQuests()` → filter WORLD/CALLING, not complete, isNearby → first candidate.
+2. Else: Focus's last quest read (`addon.focus.lastTrackedQuests`, when Focus is on and the read is under 5 s old; otherwise `addon.ReadTrackedQuests()`) → filter WORLD/CALLING, not complete (rechecked with `C_QuestLog.IsComplete`), isNearby → first candidate.
 3. Used for blind updates when we don't know which quest changed.
 
 ## Scenario Criteria Update (SCENARIO_UPDATE)

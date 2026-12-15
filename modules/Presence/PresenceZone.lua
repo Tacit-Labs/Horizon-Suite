@@ -185,7 +185,9 @@ local function ScheduleZoneNotification(isNewArea)
         end
     end
     if addon.Presence.RequestDebounced then
-        addon.Presence.RequestDebounced("zone", ZONE_DEBOUNCE, fireZoneNotification)
+        -- Separate keys so a ZONE_CHANGED right behind ZONE_CHANGED_NEW_AREA cannot cancel
+        -- the zone toast and leave only the subzone one.
+        addon.Presence.RequestDebounced(isNewArea and "zone" or "subzone", ZONE_DEBOUNCE, fireZoneNotification)
     end
 end
 

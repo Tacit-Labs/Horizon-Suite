@@ -204,11 +204,20 @@ local function RequestDebounced(key, delay, callback)
         debounceTimers[key]:Cancel()
         debounceTimers[key] = nil
     end
-    if not C_Timer or not C_Timer.After then return end
-    debounceTimers[key] = C_Timer.After(delay, function()
-        debounceTimers[key] = nil
-        if callback then callback() end
-    end)
+    if not C_Timer then return end
+    -- NewTimer, not After: After returns nothing, so nothing was ever cancelled. Every
+    -- CRITERIA_UPDATE and QUEST_LOG_UPDATE ran its own check instead of one per burst,
+    -- which is most of the memory Presence churned through while questing (#590).
+    if C_Timer.NewTimer then
+        debounceTimers[key] = C_Timer.NewTimer(delay, function()
+            debounceTimers[key] = nil
+            if callback then callback() end
+        end)
+    elseif C_Timer.After then
+        C_Timer.After(delay, function()
+            if callback then callback() end
+        end)
+    end
 end
 
 -- Cancel a pending debounced callback for the given key.

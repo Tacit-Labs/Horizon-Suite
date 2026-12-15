@@ -77,6 +77,9 @@ local SCENARIO_CRITERIA_DEBOUNCE = 0.12
 local QUEST_UPDATE_DEBOUNCE      = 0.08
 local NEARBY_POI_DEBOUNCE        = 0.2
 local ZONE_CHANGE_DEBOUNCE       = 0.15
+-- CRITERIA_UPDATE has no payload and fires for any criteria anywhere (kills, loot, currency),
+-- often several times a second; one layout per burst is enough (#590).
+local CRITERIA_UPDATE_DEBOUNCE   = 0.25
 
 local zoneLateRetry04Timer
 local zoneLateRetry15Timer
@@ -128,14 +131,16 @@ addon.ScheduleRefresh = ScheduleRefresh
 -- cancel in-flight timers) and falls back to C_Timer.After for older clients.
 local function MakeDebouncedRefresh(duration)
     local timer
+    -- One callback per debouncer, not a new closure per event.
+    local function fire()
+        timer = nil
+        if addon.focus.enabled then ScheduleRefresh() end
+    end
     return function()
         if not addon.focus.enabled then return end
         if timer then timer:Cancel() end
         if C_Timer and C_Timer.NewTimer then
-            timer = C_Timer.NewTimer(duration, function()
-                timer = nil
-                if addon.focus.enabled then ScheduleRefresh() end
-            end)
+            timer = C_Timer.NewTimer(duration, fire)
         else
             C_Timer.After(duration, function()
                 if addon.focus.enabled then ScheduleRefresh() end
@@ -149,6 +154,7 @@ local ScheduleScenarioCriteriaDebouncedRefresh = MakeDebouncedRefresh(SCENARIO_C
 local ScheduleQuestUpdateDebouncedRefresh      = MakeDebouncedRefresh(QUEST_UPDATE_DEBOUNCE)
 local ScheduleNearbyPoiDebouncedRefresh        = MakeDebouncedRefresh(NEARBY_POI_DEBOUNCE)
 local ScheduleZoneChangeDebouncedRefresh       = MakeDebouncedRefresh(ZONE_CHANGE_DEBOUNCE)
+local ScheduleCriteriaDebouncedRefresh         = MakeDebouncedRefresh(CRITERIA_UPDATE_DEBOUNCE)
 
 local function OnVignettesUpdated()
     if not addon.focus.enabled then return end
@@ -646,6 +652,9 @@ local eventHandlers = {
         if not addon.focus.enabled then ScheduleRefresh(); return end
         if questID then
             if addon.focus.questTimerCache then addon.focus.questTimerCache[questID] = nil end
+            -- Per-quest change-detection state; without this it keeps every quest seen this session.
+            if addon.focus.lastQuestObjectiveSignature then addon.focus.lastQuestObjectiveSignature[questID] = nil end
+            if addon.focus.lastQuestCompletionState then addon.focus.lastQuestCompletionState[questID] = nil end
             local isWQ = (addon.IsQuestWorldQuest and addon.IsQuestWorldQuest(questID))
                 or (C_QuestLog and C_QuestLog.IsWorldQuest and C_QuestLog.IsWorldQuest(questID))
             if isWQ then
@@ -724,7 +733,7 @@ local eventHandlers = {
     end,
     CRITERIA_COMPLETE        = function() ScheduleRefresh() end,
     TRACKED_ACHIEVEMENT_UPDATE = function() ScheduleRefresh() end,
-    CRITERIA_UPDATE          = function() ScheduleRefresh() end,
+    CRITERIA_UPDATE          = function() ScheduleCriteriaDebouncedRefresh() end,
     ACHIEVEMENT_EARNED       = function() ScheduleRefresh() end,
     CONTENT_TRACKING_UPDATE  = function() ScheduleRefresh() end,
     CONTENT_TRACKING_LIST_UPDATE = function() ScheduleRefresh() end,

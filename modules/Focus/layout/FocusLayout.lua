@@ -1907,6 +1907,36 @@ end
 
 addon.FullLayout = FullLayoutProfiled
 
+-- Opt-in memory probe, toggled by /hsmem: prints Horizon Suite's memory once a minute so a
+-- long session shows whether it settles into a band or keeps climbing (#590). The figure
+-- includes garbage not yet collected, so it rises and drops; the lowest reading is the trend.
+local memTicker, memStart, memLow
+local function PrintMemorySample()
+    if not (UpdateAddOnMemoryUsage and GetAddOnMemoryUsage) then return end
+    UpdateAddOnMemoryUsage()
+    local kb = GetAddOnMemoryUsage(addon.ADDON_NAME) or 0
+    memStart = memStart or kb
+    memLow = math.min(memLow or kb, kb)
+    if addon.HSPrint then
+        addon.HSPrint(("[mem] %.1f MB now, lowest %.1f MB, %+.1f MB since /hsmem"):format(
+            kb / 1024, memLow / 1024, (kb - memStart) / 1024))
+    end
+end
+
+SLASH_HSMEMPROBE1 = "/hsmem"
+SlashCmdList.HSMEMPROBE = function()
+    if memTicker then
+        memTicker:Cancel()
+        memTicker, memStart, memLow = nil, nil, nil
+        if addon.HSPrint then addon.HSPrint("[mem] memory probe OFF") end
+        return
+    end
+    if not (C_Timer and C_Timer.NewTicker) then return end
+    if addon.HSPrint then addon.HSPrint("[mem] memory probe ON (every 60 s; /hsmem again to stop)") end
+    PrintMemorySample()
+    memTicker = C_Timer.NewTicker(60, PrintMemorySample)
+end
+
 SLASH_HSFOCUSPERF1 = "/hsperf"
 SlashCmdList.HSFOCUSPERF = function()
     profileEnabled = not profileEnabled
