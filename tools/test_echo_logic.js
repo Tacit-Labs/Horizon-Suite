@@ -480,6 +480,9 @@ run(`
   check("mention of the player is urgent, any case", r.urgent == true, r.urgent)
   r = E.BuildRecord("CHAT_MSG_PARTY", payload("pull in 3", "Tank-Horizon"))
   check("ordinary party line is not urgent", r.urgent == false, r.urgent)
+  r = E.BuildRecord("CHAT_MSG_GUILD_DISCORD", payload("hi from discord", "Friend-Horizon"))
+  check("Discord guild chat files in the guild conversation",
+        r and r.convKey == "guild" and r.outgoing == false and r.sender == "Friend-Horizon", r and r.convKey)
   r = E.BuildRecord("CHAT_MSG_GUILD", payload("kaelis gz", "Friend-Horizon"))
   check("mentions only upgrade party, raid and instance", r.urgent == false, r.urgent)
   E.keywords = { "healer" }

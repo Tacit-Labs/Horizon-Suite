@@ -88,6 +88,10 @@ Store.EVENT_KIND = {
     CHAT_MSG_INSTANCE_CHAT        = "instance",
     CHAT_MSG_INSTANCE_CHAT_LEADER = "instance",
     CHAT_MSG_GUILD                = "guild",
+    -- Guild chat mirrored from the guild's linked Discord channel. Blizzard files it under
+    -- its own chat type (GUILD_DISCORD) rather than GUILD on some setups, WoW: Forever
+    -- among them; it belongs in the guild's conversation either way.
+    CHAT_MSG_GUILD_DISCORD        = "guild",
     CHAT_MSG_OFFICER              = "officer",
     CHAT_MSG_CHANNEL              = "channel",
     CHAT_MSG_LOOT                  = "loot",
