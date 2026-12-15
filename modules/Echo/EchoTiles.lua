@@ -2,7 +2,7 @@
     Horizon Suite - Echo - Tiles
     The collapsed column: a tile per open conversation or group (Echo.Groups) on a screen
     edge (top entry highest; a left-click toggles the card on it, a right-click opens its
-    menu, Echo.Menu.OpenTile, and a middle-click closes it), a +N overflow tile, the Echo
+    menu, Echo.Menu.OpenTile, and a middle-click or Shift-left-click closes it), a +N overflow tile, the Echo
     icon at the foot (the drag handle when unlocked; a left-click opens the card on what
     needs you, Tiles.OpenInbox, and a right-click opens its quick menu, Echo.Menu.OpenIcon),
     the "n in chat" marker for messages Echo could not file, and the preview toast. Collapse mode (EchoCollapse.lua)
@@ -364,6 +364,11 @@ local function CreateTile()
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp", "MiddleButtonUp")
     b:SetScript("OnClick", function(self, button)
         if not self.convKey then return end
+        -- Shift-left-click closes the tile, the same as a middle-click, for mice without
+        -- an easy middle button.
+        if button == "LeftButton" and IsShiftKeyDown and IsShiftKeyDown() then
+            button = "MiddleButton"
+        end
         if button == "RightButton" or button == "MiddleButton" then
             -- Neither opens the card or the stack; the +N tile ignores both.
             if self == overflowTile then return end
@@ -869,6 +874,8 @@ local function CreateToast()
         self:Hide()
         -- The player has engaged; toasts still held from combat are stale now.
         pending = {}
+        -- Shift-click only dismisses it, without opening the conversation.
+        if IsShiftKeyDown and IsShiftKeyDown() then return end
         local view = Echo.Card or Echo.Stack
         if self.convKey and view then view.Open(self.convKey) end
     end)

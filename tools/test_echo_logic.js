@@ -2988,6 +2988,21 @@ run(`
   check("the stack's Open button opens the card", card.root:IsShown() and not stack.root:IsShown(), "?")
   check("the draft moves from the stack to the card", card.edit.text == "from the stack", card.edit.text)
 
+  -- Shift-click: a tile closes its conversation (like a middle-click); a toast only goes away.
+  C.Hide()
+  local savedShift = IsShiftKeyDown
+  IsShiftKeyDown = function() return true end
+  toast.convKey = "w:Brisa-Horizon"
+  toast:Show()
+  toast.scripts.OnClick(toast, "LeftButton")
+  check("Shift-clicking a toast hides it", not toast:IsShown(), "still shown")
+  check("Shift-clicking a toast does not open the card", not card.root:IsShown(), card.name.text)
+  local brisaTile = T.TileFor("w:Brisa-Horizon")
+  brisaTile.scripts.OnClick(brisaTile, "LeftButton")
+  check("Shift-clicking a tile closes its conversation", S.Get("w:Brisa-Horizon").open == false, tostring(S.Get("w:Brisa-Horizon").open))
+  check("Shift-clicking a tile does not open the card", not card.root:IsShown(), card.name.text)
+  IsShiftKeyDown = savedShift
+
   C.Disable()
   K.Disable()
   T.Disable()
