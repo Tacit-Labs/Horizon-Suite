@@ -163,8 +163,8 @@ local function LockDirectFont(fontString, getFont)
         CaptureNativeFont(self, obj)
         busyObj = true
         self:SetFontObject(nil)
-        self:SetFont(path, size, flags or "OUTLINE")
-        self:SetShadowOffset(1, -1)
+        self:SetFont(path, size, flags or addon.ResolveTextFlags("OUTLINE"))
+        addon.ApplyTextShadow(self, 1, -1)
         busyObj = false
     end)
 
@@ -180,8 +180,8 @@ local function LockDirectFont(fontString, getFont)
             nativeFontState[self] = { path = path, size = size, flags = flags }
         end
         busyFont = true
-        self:SetFont(targetPath, targetSize or size, targetFlags or "OUTLINE")
-        self:SetShadowOffset(1, -1)
+        self:SetFont(targetPath, targetSize or size, targetFlags or addon.ResolveTextFlags("OUTLINE"))
+        addon.ApplyTextShadow(self, 1, -1)
         busyFont = false
     end)
 end
@@ -218,7 +218,7 @@ local function ApplyTalkingHeadContent(frame)
 
     local textFont    = FontPath("talkingHeadTextFontPath")
     local textSize    = tonumber(GetOption("talkingHeadTextSize",    DEFAULTS.talkingHeadTextSize))    or DEFAULTS.talkingHeadTextSize
-    local textOutline = GetOption("talkingHeadTextOutline", DEFAULTS.talkingHeadTextOutline) and "OUTLINE" or ""
+    local textOutline = GetOption("talkingHeadTextOutline", DEFAULTS.talkingHeadTextOutline) and addon.ResolveTextFlags("OUTLINE") or ""
     if frame.TextFrame and frame.TextFrame.Text then
         local fs = frame.TextFrame.Text
         -- Capture the pre-modification font the first time we touch this fontstring.
@@ -233,12 +233,12 @@ local function ApplyTalkingHeadContent(frame)
         -- direct SetFont call takes effect rather than being overridden by the object.
         fs:SetFontObject(nil)
         fs:SetFont(textFont, textSize, textOutline)
-        fs:SetShadowOffset(1, -1)
+        addon.ApplyTextShadow(fs, 1, -1)
     end
 
     local nameFont    = FontPath("talkingHeadNameFontPath")
     local nameSize    = tonumber(GetOption("talkingHeadNameSize",    DEFAULTS.talkingHeadNameSize))    or DEFAULTS.talkingHeadNameSize
-    local nameOutline = GetOption("talkingHeadNameOutline", DEFAULTS.talkingHeadNameOutline) and "OUTLINE" or ""
+    local nameOutline = GetOption("talkingHeadNameOutline", DEFAULTS.talkingHeadNameOutline) and addon.ResolveTextFlags("OUTLINE") or ""
     local nr = tonumber(GetOption("talkingHeadNameColorR", DEFAULTS.talkingHeadNameColorR)) or DEFAULTS.talkingHeadNameColorR
     local ng = tonumber(GetOption("talkingHeadNameColorG", DEFAULTS.talkingHeadNameColorG)) or DEFAULTS.talkingHeadNameColorG
     local nb = tonumber(GetOption("talkingHeadNameColorB", DEFAULTS.talkingHeadNameColorB)) or DEFAULTS.talkingHeadNameColorB
@@ -251,7 +251,7 @@ local function ApplyTalkingHeadContent(frame)
         end
         n:SetFontObject(nil)
         n:SetFont(nameFont, nameSize, nameOutline)
-        n:SetShadowOffset(1, -1)
+        addon.ApplyTextShadow(n, 1, -1)
         n:SetTextColor(nr, ng, nb)
     end
 end
@@ -365,7 +365,7 @@ local function InstallHooks(frame)
             if not GetOption("talkingHeadCustomise", DEFAULTS.talkingHeadCustomise) then return end
             return FontPath("talkingHeadNameFontPath"),
                    tonumber(GetOption("talkingHeadNameSize", DEFAULTS.talkingHeadNameSize)) or DEFAULTS.talkingHeadNameSize,
-                   GetOption("talkingHeadNameOutline", DEFAULTS.talkingHeadNameOutline) and "OUTLINE" or ""
+                   GetOption("talkingHeadNameOutline", DEFAULTS.talkingHeadNameOutline) and addon.ResolveTextFlags("OUTLINE") or ""
         end)
     end
     if frame.TextFrame and frame.TextFrame.Text then
@@ -374,7 +374,7 @@ local function InstallHooks(frame)
             if not GetOption("talkingHeadCustomise", DEFAULTS.talkingHeadCustomise) then return end
             return FontPath("talkingHeadTextFontPath"),
                    tonumber(GetOption("talkingHeadTextSize", DEFAULTS.talkingHeadTextSize)) or DEFAULTS.talkingHeadTextSize,
-                   GetOption("talkingHeadTextOutline", DEFAULTS.talkingHeadTextOutline) and "OUTLINE" or ""
+                   GetOption("talkingHeadTextOutline", DEFAULTS.talkingHeadTextOutline) and addon.ResolveTextFlags("OUTLINE") or ""
         end)
     end
     -- Late-install catch: first dialogue already showing when hooks were wired
@@ -500,21 +500,21 @@ function addon.Augment.CreateTalkingHeadPreviewWidget(parent)
     LockDirectFont(nameText, function()
         return FontPath("talkingHeadNameFontPath"),
                tonumber(GetOption("talkingHeadNameSize", DEFAULTS.talkingHeadNameSize)) or DEFAULTS.talkingHeadNameSize,
-               GetOption("talkingHeadNameOutline", DEFAULTS.talkingHeadNameOutline) and "OUTLINE" or ""
+               GetOption("talkingHeadNameOutline", DEFAULTS.talkingHeadNameOutline) and addon.ResolveTextFlags("OUTLINE") or ""
     end)
     LockDirectFont(dialogueText, function()
         return FontPath("talkingHeadTextFontPath"),
                tonumber(GetOption("talkingHeadTextSize", DEFAULTS.talkingHeadTextSize)) or DEFAULTS.talkingHeadTextSize,
-               GetOption("talkingHeadTextOutline", DEFAULTS.talkingHeadTextOutline) and "OUTLINE" or ""
+               GetOption("talkingHeadTextOutline", DEFAULTS.talkingHeadTextOutline) and addon.ResolveTextFlags("OUTLINE") or ""
     end)
 
     local function Refresh()
         local nameFont = FontPath("talkingHeadNameFontPath")
         local nameSize = tonumber(GetOption("talkingHeadNameSize", DEFAULTS.talkingHeadNameSize)) or DEFAULTS.talkingHeadNameSize
-        local nameOutline = GetOption("talkingHeadNameOutline", DEFAULTS.talkingHeadNameOutline) and "OUTLINE" or ""
+        local nameOutline = GetOption("talkingHeadNameOutline", DEFAULTS.talkingHeadNameOutline) and addon.ResolveTextFlags("OUTLINE") or ""
         nameText:SetFontObject(nil)  -- clear any inherited FontObject so SetFont applies directly
         nameText:SetFont(nameFont, nameSize, nameOutline)
-        nameText:SetShadowOffset(1, -1)
+        addon.ApplyTextShadow(nameText, 1, -1)
         nameText:SetText(UnitName("player") or L["TALKING_HEAD_PREVIEW_NPC_NAME"])
         local nr = tonumber(GetOption("talkingHeadNameColorR", DEFAULTS.talkingHeadNameColorR)) or DEFAULTS.talkingHeadNameColorR
         local ng = tonumber(GetOption("talkingHeadNameColorG", DEFAULTS.talkingHeadNameColorG)) or DEFAULTS.talkingHeadNameColorG
@@ -523,10 +523,10 @@ function addon.Augment.CreateTalkingHeadPreviewWidget(parent)
 
         local textFont = FontPath("talkingHeadTextFontPath")
         local textSize = tonumber(GetOption("talkingHeadTextSize", DEFAULTS.talkingHeadTextSize)) or DEFAULTS.talkingHeadTextSize
-        local textOutline = GetOption("talkingHeadTextOutline", DEFAULTS.talkingHeadTextOutline) and "OUTLINE" or ""
+        local textOutline = GetOption("talkingHeadTextOutline", DEFAULTS.talkingHeadTextOutline) and addon.ResolveTextFlags("OUTLINE") or ""
         dialogueText:SetFontObject(nil)
         dialogueText:SetFont(textFont, textSize, textOutline)
-        dialogueText:SetShadowOffset(1, -1)
+        addon.ApplyTextShadow(dialogueText, 1, -1)
         dialogueText:SetText(L["TALKING_HEAD_PREVIEW_DIALOGUE"])
 
         local showPortrait = GetOption("talkingHeadShowPortrait", DEFAULTS.talkingHeadShowPortrait)

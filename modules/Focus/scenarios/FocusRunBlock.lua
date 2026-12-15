@@ -202,7 +202,7 @@ end
 local function ApplyRunTypography()
     local rawFont = addon.GetDB("fontPath", (addon.GetDefaultFontPath and addon.GetDefaultFontPath()) or "Fonts\\FRIZQT__.TTF")
     local fontPath = (addon.ResolveFontPath and addon.ResolveFontPath(rawFont)) or rawFont
-    local fontOutline = addon.GetDB("fontOutline", "OUTLINE")
+    local fontOutline = addon.ResolveTextFlags(addon.GetDB("fontOutline", "OUTLINE"))
 
     local nameSize = ClampedSize("runNameSize", 14)
     local timerSize = ClampedSize("runTimerSize", 13)
@@ -223,7 +223,7 @@ local function ApplyRunTypography()
 
     local shadowOx = tonumber(addon.GetDB("shadowOffsetX", 2)) or 2
     local shadowOy = tonumber(addon.GetDB("shadowOffsetY", -2)) or -2
-    local shadowA = addon.GetDB("showTextShadow", true) and (tonumber(addon.GetDB("shadowAlpha", 0.8)) or 0.8) or 0
+    local shadowA = addon.ResolveShadowAlpha(addon.GetDB("showTextShadow", true) and (tonumber(addon.GetDB("shadowAlpha", 0.8)) or 0.8) or 0)
 
     runHeroShadow:SetFont(fontPath, nameSize, fontOutline)
     runHeroShadow:SetTextColor(0, 0, 0, shadowA)
@@ -417,7 +417,7 @@ local function ShowRunTooltip()
     for i = 1, tt:NumLines() do
         local left = _G["GameTooltipTextLeft" .. i]
         if left then
-            left:SetFont(fontPath, TOOLTIP_FONT_SIZE, "OUTLINE")
+            left:SetFont(fontPath, TOOLTIP_FONT_SIZE, addon.ResolveTextFlags("OUTLINE"))
         end
     end
 end

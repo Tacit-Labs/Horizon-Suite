@@ -276,7 +276,8 @@ function R.GetFontSize() return clamped("lootRollFontSize", 13) end
 --- @return string
 function R.GetFontFlags()
     local D = addon.AUGMENT_DEFAULTS
-    return getDB("lootRollTextOutlineType", D.lootRollTextOutlineType) or "OUTLINE"
+    local flags = getDB("lootRollTextOutlineType", D.lootRollTextOutlineType) or "OUTLINE"
+    return addon.ResolveTextFlags and addon.ResolveTextFlags(flags) or flags
 end
 
 -- ============================================================================

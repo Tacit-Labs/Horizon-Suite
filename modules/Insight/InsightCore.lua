@@ -551,13 +551,13 @@ anchorFrame:HookScript("OnHide", function(self)
 end)
 
 local anchorLabel = anchorFrame:CreateFontString(nil, "OVERLAY")
-anchorLabel:SetFont(Insight.FONT_PATH, Insight.Scaled(Insight.BODY_SIZE), "OUTLINE")
+anchorLabel:SetFont(Insight.FONT_PATH, Insight.Scaled(Insight.BODY_SIZE), addon.ResolveTextFlags("OUTLINE"))
 anchorLabel:SetPoint("CENTER")
 anchorLabel:SetTextColor(0.50, 0.70, 1.0, 1)
 anchorLabel:SetText("TOOLTIP ANCHOR")
 
 local anchorHint = anchorFrame:CreateFontString(nil, "OVERLAY")
-anchorHint:SetFont(Insight.FONT_PATH, Insight.Scaled(Insight.SMALL_SIZE), "OUTLINE")
+anchorHint:SetFont(Insight.FONT_PATH, Insight.Scaled(Insight.SMALL_SIZE), addon.ResolveTextFlags("OUTLINE"))
 anchorHint:SetPoint("TOP", anchorFrame, "BOTTOM", 0, -4)
 anchorHint:SetTextColor(0.60, 0.60, 0.60, 1)
 anchorHint:SetText("Drag to move · Right-click to confirm")
@@ -658,7 +658,7 @@ local function CreateMockTooltipFrame(parent, nameSuffix)
     for i = 1, MAX_PREVIEW_LINES do
         local fs = mock:CreateFontString(nil, "OVERLAY")
         -- SetFont before any SetText (ClearLines runs before StyleFonts on first show).
-        fs:SetFont(Insight.FONT_PATH, Insight.Scaled(Insight.BODY_SIZE), "OUTLINE")
+        fs:SetFont(Insight.FONT_PATH, Insight.Scaled(Insight.BODY_SIZE), addon.ResolveTextFlags("OUTLINE"))
         fs:SetWordWrap(true)
         fs:SetJustifyH("LEFT")
         fs:Hide()
@@ -989,6 +989,9 @@ end
 
 function Insight.ApplyInsightOptions()
     Insight.ApplyStoredAnchor(anchorFrame)
+    -- Anchor labels pick up the global outlines and shadows switch.
+    anchorLabel:SetFont(Insight.FONT_PATH, Insight.Scaled(Insight.BODY_SIZE), addon.ResolveTextFlags("OUTLINE"))
+    anchorHint:SetFont(Insight.FONT_PATH, Insight.Scaled(Insight.SMALL_SIZE), addon.ResolveTextFlags("OUTLINE"))
     UpdateAnchorCorner()
     if TooltipPlainShown(anchorFrame) then
         ApplyLiveBackdropColor(anchorFrame)

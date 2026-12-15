@@ -105,7 +105,8 @@ function F.GetTimeSize()        return clamped("flightTimeSize", 15) end
 function F.GetArrivalSize()     return clamped("flightArrivalSize", 28) end
 
 function F.GetFontFlags()
-    return getDB("flightTextOutlineType", D().flightTextOutlineType) or "OUTLINE"
+    local flags = getDB("flightTextOutlineType", D().flightTextOutlineType) or "OUTLINE"
+    return addon.ResolveTextFlags and addon.ResolveTextFlags(flags) or flags
 end
 
 local FONT_USE_GLOBAL = "__global__"

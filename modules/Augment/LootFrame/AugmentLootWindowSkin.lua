@@ -331,7 +331,7 @@ local function SkinOneLootButton(button, quality)
     local fontPath = Y.GetFontPath and Y.GetFontPath() or "Fonts\\FRIZQT__.TTF"
     local text, icon = ResolveLootButtonRegions(button)
     if text and text.SetFont then
-        pcall(text.SetFont, text, fontPath, S(13), "OUTLINE")
+        pcall(text.SetFont, text, fontPath, S(13), addon.ResolveTextFlags("OUTLINE"))
         Y.SkinApplySlotQuality(text, quality)
     end
 
@@ -392,7 +392,7 @@ local function ApplyMoneyLineSkin()
 
     local function SkinMoneyFontString(fs)
         if fs and fs.SetFont then
-            pcall(fs.SetFont, fs, fontPath, S(12), "OUTLINE")
+            pcall(fs.SetFont, fs, fontPath, S(12), addon.ResolveTextFlags("OUTLINE"))
         end
     end
 
@@ -520,7 +520,7 @@ local function ApplyPersonalLootSkin()
         title = frame.TitleContainer.TitleText
     end
     if title and title.SetFont then
-        pcall(title.SetFont, title, fontPath, S(14), "OUTLINE")
+        pcall(title.SetFont, title, fontPath, S(14), addon.ResolveTextFlags("OUTLINE"))
         title:SetTextColor(ar, ag, ab, 1)
     end
 

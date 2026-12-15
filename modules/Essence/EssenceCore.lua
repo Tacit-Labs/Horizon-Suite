@@ -131,6 +131,21 @@ local ilvlBg, ilvlFill, ilvlLabel, ilvlValue
 local statBars = {}     -- [i] = { label, pct, bg, fill, color, barW }
 local gearSlots = {}    -- [i] = { btn, icon, badge, borderTop, borderBot, borderLeft, borderRight }
 
+-- Every outlined FontString and its size, so ApplyEssenceOptions can re-apply the
+-- font when the global outlines and shadows switch changes.
+local outlinedFonts = setmetatable({}, { __mode = "k" })
+
+local function SetEssenceFont(fs, size)
+    outlinedFonts[fs] = size
+    fs:SetFont(GetFontPath(), size, addon.ResolveTextFlags("OUTLINE"))
+end
+
+local function ApplyNameShadowAlpha()
+    if nameShadow then
+        nameShadow:SetTextColor(0, 0, 0, addon.ResolveShadowAlpha(addon.SHADOW_A or 0.8))
+    end
+end
+
 -- ============================================================================
 -- FRAME CONSTRUCTION
 -- ============================================================================
@@ -149,7 +164,7 @@ local function CreateGearSlot(parent, index)
     icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 
     local badge = btn:CreateFontString(nil, "OVERLAY")
-    badge:SetFont(GetFontPath(), S(8), "OUTLINE")
+    SetEssenceFont(badge, S(8))
     badge:SetTextColor(1, 1, 1, 1)
     badge:SetJustifyH("RIGHT")
     badge:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -2, 2)
@@ -182,7 +197,7 @@ local function CreateStatRow(parent, statDef, anchorFrame, yOff)
     local barW = S(RCOL_W)
 
     local lbl = parent:CreateFontString(nil, "OVERLAY")
-    lbl:SetFont(GetFontPath(), S(10), "OUTLINE")
+    SetEssenceFont(lbl, S(10))
     lbl:SetTextColor(0.72, 0.72, 0.80, 1)
     lbl:SetJustifyH("LEFT")
     lbl:SetText(statDef.label)
@@ -190,7 +205,7 @@ local function CreateStatRow(parent, statDef, anchorFrame, yOff)
     lbl:SetWidth(barW * 0.55)
 
     local pct = parent:CreateFontString(nil, "OVERLAY")
-    pct:SetFont(GetFontPath(), S(10), "OUTLINE")
+    SetEssenceFont(pct, S(10))
     pct:SetJustifyH("RIGHT")
     pct:SetPoint("TOPRIGHT", anchorFrame, "BOTTOMRIGHT", 0, yOff)
     pct:SetWidth(barW * 0.45)
@@ -243,7 +258,7 @@ local function BuildFrame()
     headerDiv:SetPoint("BOTTOMRIGHT", headerBg, "BOTTOMRIGHT", 0, 0)
 
     local headerLabel = frame:CreateFontString(nil, "OVERLAY")
-    headerLabel:SetFont(GetFontPath(), S(10), "OUTLINE")
+    SetEssenceFont(headerLabel, S(10))
     headerLabel:SetTextColor(0.50, 0.55, 0.72, 1)
     headerLabel:SetText("HORIZON ESSENCE")
     headerLabel:SetPoint("LEFT", frame, "TOPLEFT", S(PAD), -S(HEADER_H / 2))
@@ -253,7 +268,7 @@ local function BuildFrame()
     closeBtn:SetSize(S(22), S(22))
     closeBtn:SetPoint("RIGHT", frame, "TOPRIGHT", -S(8), -S(HEADER_H / 2))
     local closeTex = closeBtn:CreateFontString(nil, "OVERLAY")
-    closeTex:SetFont(GetFontPath(), S(16), "OUTLINE")
+    SetEssenceFont(closeTex, S(16))
     closeTex:SetTextColor(0.50, 0.50, 0.62, 1)
     closeTex:SetText("×")
     closeTex:SetAllPoints()
@@ -295,16 +310,16 @@ local function BuildFrame()
     local rTop = -S(HEADER_H + PAD)
 
     nameText, nameShadow = addon.CreateShadowedText(frame, nil, "OVERLAY", "BORDER")
-    local nameFont = GetFontPath()
-    nameText:SetFont(nameFont, S(15), "OUTLINE")
-    nameShadow:SetFont(nameFont, S(15), "OUTLINE")
+    SetEssenceFont(nameText, S(15))
+    SetEssenceFont(nameShadow, S(15))
+    ApplyNameShadowAlpha()
     nameText:SetTextColor(1, 1, 1, 1)
     nameText:SetJustifyH("LEFT")
     nameText:SetWidth(S(RCOL_W))
     nameText:SetPoint("TOPLEFT", frame, "TOPLEFT", S(RCOL_X), rTop)
 
     titleText = frame:CreateFontString(nil, "OVERLAY")
-    titleText:SetFont(GetFontPath(), S(10), "OUTLINE")
+    SetEssenceFont(titleText, S(10))
     titleText:SetTextColor(1.00, 0.82, 0.20, 1)
     titleText:SetJustifyH("LEFT")
     titleText:SetWidth(S(RCOL_W))
@@ -312,14 +327,14 @@ local function BuildFrame()
     titleText:Hide()
 
     identityText = frame:CreateFontString(nil, "OVERLAY")
-    identityText:SetFont(GetFontPath(), S(10), "OUTLINE")
+    SetEssenceFont(identityText, S(10))
     identityText:SetTextColor(0.68, 0.68, 0.76, 1)
     identityText:SetJustifyH("LEFT")
     identityText:SetWidth(S(RCOL_W))
     identityText:SetPoint("TOPLEFT", titleText, "BOTTOMLEFT", 0, -S(2))
 
     specText = frame:CreateFontString(nil, "OVERLAY")
-    specText:SetFont(GetFontPath(), S(10), "OUTLINE")
+    SetEssenceFont(specText, S(10))
     specText:SetTextColor(0.72, 0.72, 0.80, 1)
     specText:SetJustifyH("LEFT")
     specText:SetWidth(S(RCOL_W))
@@ -334,14 +349,14 @@ local function BuildFrame()
 
     -- ── Item Level bar ────────────────────────────────────────────────────────
     ilvlLabel = frame:CreateFontString(nil, "OVERLAY")
-    ilvlLabel:SetFont(GetFontPath(), S(10), "OUTLINE")
+    SetEssenceFont(ilvlLabel, S(10))
     ilvlLabel:SetTextColor(0.52, 0.58, 0.72, 1)
     ilvlLabel:SetText("Item Level")
     ilvlLabel:SetJustifyH("LEFT")
     ilvlLabel:SetPoint("TOPLEFT", div1, "BOTTOMLEFT", 0, -S(7))
 
     ilvlValue = frame:CreateFontString(nil, "OVERLAY")
-    ilvlValue:SetFont(GetFontPath(), S(10), "OUTLINE")
+    SetEssenceFont(ilvlValue, S(10))
     ilvlValue:SetTextColor(0.90, 0.92, 1.00, 1)
     ilvlValue:SetJustifyH("RIGHT")
     ilvlValue:SetWidth(S(RCOL_W))
@@ -382,7 +397,7 @@ local function BuildFrame()
     gearDiv:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -S(PAD), -S(GEAR_TOP_Y))
 
     local gearLabel = frame:CreateFontString(nil, "OVERLAY")
-    gearLabel:SetFont(GetFontPath(), S(9), "OUTLINE")
+    SetEssenceFont(gearLabel, S(9))
     gearLabel:SetTextColor(0.45, 0.48, 0.60, 1)
     gearLabel:SetText("GEAR")
     gearLabel:SetPoint("TOPLEFT", gearDiv, "BOTTOMLEFT", 0, -S(4))
@@ -621,6 +636,10 @@ function Essence.ApplyEssenceOptions()
     if not frame then return end
     local sc = tonumber(GetDB("essenceScale", 1.0)) or 1.0
     frame:SetScale(sc)
+    local flags = addon.ResolveTextFlags("OUTLINE")
+    local fp = GetFontPath()
+    for fs, size in pairs(outlinedFonts) do fs:SetFont(fp, size, flags) end
+    ApplyNameShadowAlpha()
     if frame:IsShown() then Essence.Refresh() end
 end
 

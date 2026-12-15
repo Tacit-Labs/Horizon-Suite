@@ -1516,7 +1516,7 @@ local function ApplyScenarioOrWQTimerBar(entry, questData, textWidth, prevAnchor
 end
 
 local function ApplyShadowColors(entry)
-    local shadowA = addon.GetDB("showTextShadow", true) and (tonumber(addon.GetDB("shadowAlpha", 0.8)) or 0.8) or 0
+    local shadowA = addon.ResolveShadowAlpha(addon.GetDB("showTextShadow", true) and (tonumber(addon.GetDB("shadowAlpha", 0.8)) or 0.8) or 0)
     entry.titleShadow:SetTextColor(0, 0, 0, shadowA)
     entry.zoneShadow:SetTextColor(0, 0, 0, shadowA)
     if entry.affixNameSegs then
@@ -2345,7 +2345,7 @@ local function PopulateEntry(entry, questData, groupKey)
         local n = math.min(#affixParts, maxAffixNames)
         local rawFont = addon.GetDB("fontPath", (addon.GetDefaultFontPath and addon.GetDefaultFontPath()) or "Fonts\\FRIZQT__.TTF")
         local fontPath = (addon.ResolveFontPath and addon.ResolveFontPath(rawFont)) or rawFont
-        local fontOutline = addon.GetDB("fontOutline", "OUTLINE")
+        local fontOutline = addon.ResolveTextFlags(addon.GetDB("fontOutline", "OUTLINE"))
         local affixSize = S(math.max(10, math.min(16, tonumber(addon.GetDB("mplusAffixSize", 12)) or 12)))
         local sepRaw = (addon.GetDefaultFontPath and addon.GetDefaultFontPath()) or "Fonts\\FRIZQT__.TTF"
         local sepPath = (addon.ResolveFontPath and addon.ResolveFontPath(sepRaw)) or sepRaw

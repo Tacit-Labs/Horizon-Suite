@@ -702,7 +702,7 @@ end
 local function UpdateFontObjectsFromDB()
     local activeGlobal = addon.GetActiveGlobalFont and addon.GetActiveGlobalFont()
     local fontPath = activeGlobal or (addon.ResolveFontPath and addon.ResolveFontPath(addon.GetDB("fontPath", addon.GetDefaultFontPath())) or addon.GetDB("fontPath", addon.GetDefaultFontPath()))
-    local outline    = addon.GetDB("fontOutline", "OUTLINE")
+    local outline    = addon.ResolveTextFlags(addon.GetDB("fontOutline", "OUTLINE"))
     local fontOffset  = tonumber(addon.GetDB("globalFontSizeOffset", 0)) or 0
     local headerSz   = math.max(8, (tonumber(addon.GetDB("headerFontSize", 16)) or 16) + fontOffset)
     local titleSz    = math.max(8, (tonumber(addon.GetDB("titleFontSize", 13)) or 13) + fontOffset)
@@ -762,7 +762,7 @@ local function ApplyTypography()
 
     local shadowOx = tonumber(addon.GetDB("shadowOffsetX", 2)) or 2
     local shadowOy = tonumber(addon.GetDB("shadowOffsetY", -2)) or -2
-    local shadowA  = addon.GetDB("showTextShadow", true) and (tonumber(addon.GetDB("shadowAlpha", 0.8)) or 0.8) or 0
+    local shadowA  = addon.ResolveShadowAlpha(addon.GetDB("showTextShadow", true) and (tonumber(addon.GetDB("shadowAlpha", 0.8)) or 0.8) or 0)
 
     -- Keep Config defaults in sync so FocusEntryRenderer, FocusSectionHeaders, and Utilities use DB values.
     addon.SHADOW_OX = shadowOx

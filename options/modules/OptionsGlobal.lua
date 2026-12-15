@@ -379,6 +379,14 @@ local categories = {
                 displayFn = addon.GetFontNameForPath,
                 fontPreviewInList = true,
             }
+            opts[#opts + 1] = {
+                type = "toggle",
+                name = L["AXIS_REMOVE_TEXT_EFFECTS"],
+                desc = L["AXIS_REMOVE_TEXT_EFFECTS_DESC"],
+                dbKey = "removeTextOutlinesShadows",
+                get = function() return getDB("removeTextOutlinesShadows", D and D.removeTextOutlinesShadows or false) end,
+                set = function(v) setDB("removeTextOutlinesShadows", v) end,
+            }
             opts[#opts + 1] = { type = "section", name = L["AXIS_GLOBAL_SCALE_SECTION"], page = "layout", card = "size" }
             local function refreshAllScaling()
                 if addon.ApplyTypography then addon.ApplyTypography() end

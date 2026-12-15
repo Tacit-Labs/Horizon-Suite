@@ -156,19 +156,31 @@ end)
 floatingQuestItemBtn:SetAlpha(0.9)
 
 -- Keybind label: shows the bound key in the top-left corner of the button.
+local KEYBIND_FONT = NumberFontNormalSmallGray or NumberFontNormal or GameFontNormalSmall
 local keybindLabel = floatingQuestItemBtn:CreateFontString(nil, "OVERLAY")
-keybindLabel:SetFontObject(NumberFontNormalSmallGray or NumberFontNormal or GameFontNormalSmall)
+keybindLabel:SetFontObject(KEYBIND_FONT)
 keybindLabel:SetPoint("TOPLEFT", floatingQuestItemBtn, "TOPLEFT", 2, -2)
 keybindLabel:SetPoint("RIGHT", floatingQuestItemBtn, "RIGHT", -2, 0)
 keybindLabel:SetJustifyH("LEFT")
 keybindLabel:SetWordWrap(false)
 keybindLabel:SetTextColor(1, 1, 1, 1)
-keybindLabel:SetShadowOffset(1, -1)
-keybindLabel:SetShadowColor(0, 0, 0, 1)
 floatingQuestItemBtn.keybindLabel = keybindLabel
+
+-- Font object outline and drop shadow, both dropped by the global
+-- "Remove outlines and shadows everywhere" switch.
+local function ApplyKeybindLabelStyle()
+    keybindLabel:SetFontObject(KEYBIND_FONT)
+    if addon.TextEffectsRemoved() then
+        local path, size, flags = keybindLabel:GetFont()
+        if path then keybindLabel:SetFont(path, size, addon.ResolveTextFlags(flags)) end
+    end
+    addon.ApplyTextShadow(keybindLabel, 1, -1, 0, 0, 0, 1)
+end
+ApplyKeybindLabelStyle()
 
 -- Refresh the keybind label text. Hides if no key is bound.
 local function UpdateKeybindLabel()
+    ApplyKeybindLabelStyle()
     if not GetBindingKey then
         keybindLabel:Hide()
         return

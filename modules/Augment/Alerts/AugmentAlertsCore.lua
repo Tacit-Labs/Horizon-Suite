@@ -74,7 +74,8 @@ end
 local function GetFontFlags()
     if not addon.GetDB then return "OUTLINE" end
     local D = addon.AUGMENT_DEFAULTS
-    return A.GetDB("alertsTextOutlineType", D.alertsTextOutlineType) or "OUTLINE"
+    local flags = A.GetDB("alertsTextOutlineType", D.alertsTextOutlineType) or "OUTLINE"
+    return addon.ResolveTextFlags and addon.ResolveTextFlags(flags) or flags
 end
 
 local function UpdateFontObject()

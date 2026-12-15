@@ -460,7 +460,7 @@ local function LockDirectFont(fontString, getFont)
         cachedPath = path  -- set before SetFont fires our hook so it fast-paths
         busyObj = true
         self:SetFontObject(nil)
-        self:SetFont(path, size or curSize or 12, flags or curFlags or "OUTLINE")
+        self:SetFont(path, size or curSize or 12, flags or addon.ResolveTextFlags(curFlags or "OUTLINE"))
         busyObj = false
     end)
 
@@ -474,7 +474,7 @@ local function LockDirectFont(fontString, getFont)
         cachedPath = targetPath
         if path == targetPath then return end
         busyFont = true
-        self:SetFont(targetPath, targetSize or size, targetFlags or flags or "OUTLINE")
+        self:SetFont(targetPath, targetSize or size, targetFlags or addon.ResolveTextFlags(flags or "OUTLINE"))
         busyFont = false
     end)
 end
@@ -484,7 +484,7 @@ local lockedInsightFontStrings = setmetatable({}, { __mode = "k" })
 
 local function GetInsightFont()
     if not Insight.IsInsightEnabled() then return nil end
-    return GetInsightFontPath(), nil, "OUTLINE"
+    return GetInsightFontPath(), nil, addon.ResolveTextFlags("OUTLINE")
 end
 
 local function LockInsightFontString(fs)
@@ -524,12 +524,15 @@ local function StyleFonts(tooltip)
     end
 
     local fontPath = GetInsightFontPath()
+    local flags    = addon.ResolveTextFlags("OUTLINE")
     Insight.ForTooltipLines(tooltip, function(i, left, right)
         local tag    = tags and tags[i]
         local sz     = tag and sizeForTag[tag] or ((i == 1) and headerSz or bodySz)
         local rightSz = tag and sizeForTag[tag] or bodySz
-        if left  then left:SetFont(fontPath,  S(sz),      "OUTLINE"); LockInsightFontString(left)  end
-        if right then right:SetFont(fontPath, S(rightSz), "OUTLINE"); LockInsightFontString(right) end
+        -- ApplyTextShadow with no offset: clears the tooltip font's own drop shadow while the
+        -- global outlines and shadows switch is on, and puts it back when it is turned off.
+        if left  then left:SetFont(fontPath,  S(sz),      flags); LockInsightFontString(left);  addon.ApplyTextShadow(left)  end
+        if right then right:SetFont(fontPath, S(rightSz), flags); LockInsightFontString(right); addon.ApplyTextShadow(right) end
     end)
 end
 
